@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050810">
+  <title>Pong Néon</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --fond: #050810;
+      --panneau: #0b1220;
+      --texte: #d9f7ff;
+      --discret: #8293a8;
+      --cyan: #55e6ff;
+      --magenta: #ff5ccf;
+      --bordure: #21334a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at center, #101a2c 0, var(--fond) 65%);
+      color: var(--texte);
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .arcade {
+      width: min(92vw, 480px, 60vh);
+      min-width: 260px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      color: var(--cyan);
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      letter-spacing: 0.28em;
+      text-indent: 0.28em;
+      text-shadow: 0 0 14px rgb(85 230 255 / 35%);
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .score {
+      display: grid;
+      gap: 2px;
+    }
+
+    .score span {
+      color: var(--discret);
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+    }
+
+    .score strong {
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    #score-joueur {
+      color: var(--cyan);
+    }
+
+    #score-adverse {
+      color: var(--magenta);
+    }
+
+    .cible {
+      padding-bottom: 3px;
+      color: var(--discret);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+    }
+
+    .cadre-jeu {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--bordure);
+      border-radius: 8px;
+      background: var(--fond);
+      box-shadow: 0 0 24px rgb(85 230 255 / 8%), inset 0 0 24px rgb(0 0 0 / 45%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      outline: none;
+      touch-action: none;
+    }
+
+    canvas:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--cyan);
+    }
+
+    .ecran {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgb(5 8 16 / 88%);
+    }
+
+    .panneau {
+      width: min(100%, 340px);
+      padding: 24px;
+      border: 1px solid var(--bordure);
+      border-radius: 6px;
+      background: rgb(11 18 32 / 96%);
+      box-shadow: 0 12px 40px rgb(0 0 0 / 35%);
+    }
+
+    .panneau h2 {
+      margin: 0 0 10px;
+      color: var(--texte);
+      font-size: 1.25rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .panneau p {
+      margin: 8px 0 18px;
+      color: var(--discret);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    fieldset {
+      margin: 0 0 20px;
+      padding: 0;
+      border: 0;
+    }
+
+    legend {
+      width: 100%;
+      margin-bottom: 10px;
+      color: var(--discret);
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-align: left;
+      text-transform: uppercase;
+    }
+
+    .difficultes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .difficultes label {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .difficultes input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .difficultes span {
+      display: block;
+      padding: 9px 4px;
+      border: 1px solid var(--bordure);
+      border-radius: 4px;
+      color: var(--discret);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+
+    .difficultes input:checked + span {
+      border-color: var(--cyan);
+      background: rgb(85 230 255 / 8%);
+      color: var(--cyan);
+    }
+
+    .difficultes input:focus-visible + span {
+      outline: 2px solid var(--texte);
+      outline-offset: 2px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px 18px;
+      border: 1px solid var(--cyan);
+      border-radius: 4px;
+      background: rgb(85 230 255 / 8%);
+      color: var(--cyan);
+      font-weight: bold;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: rgb(85 230 255 / 16%);
+      box-shadow: 0 0 16px rgb(85 230 255 / 12%);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--texte);
+      outline-offset: 3px;
+    }
+
+    .aide {
+      min-height: 1.2em;
+      margin: 10px 0 0;
+      color: var(--discret);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+    }
+
+    #score-final {
+      color: var(--texte) !important;
+      font-size: 1rem !important;
+    }
+
+    @media (max-height: 700px) {
+      body {
+        padding: 8px;
+      }
+
+      .arcade {
+        width: min(92vw, 480px, 56vh);
+      }
+
+      h1 {
+        margin-bottom: 6px;
+      }
+
+      .aide {
+        display: none;
+      }
+
+      .panneau {
+        padding: 16px;
+      }
+
+      .panneau p {
+        margin-bottom: 12px;
+      }
+    }
+
+    @media (max-width: 340px) {
+      .arcade {
+        min-width: 0;
+      }
+
+      .panneau {
+        padding: 14px;
+      }
+
+      .difficultes span {
+        font-size: 0.62rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="arcade">
+    <h1>PONG</h1>
+
+    <section class="hud" aria-label="Score de la partie">
+      <div class="score">
+        <span>VOUS</span>
+        <strong id="score-joueur">0</strong>
+      </div>
+      <div class="cible">PREMIER À 11</div>
+      <div class="score">
+        <span>IA</span>
+        <strong id="score-adverse">0</strong>
+      </div>
+    </section>
+
+    <div class="cadre-jeu">
+      <canvas id="terrain" width="480" height="640" tabindex="0" aria-label="Terrain de Pong. Utilisez la souris ou les flèches gauche et droite.">
+        Votre navigateur doit prendre en charge Canvas pour afficher le jeu.
+      </canvas>
+
+      <section id="ecran-accueil" class="ecran" aria-labelledby="titre-accueil">
+        <div class="panneau">
+          <h2 id="titre-accueil">Prêt à jouer ?</h2>
+          <p>Premier à 11 points remporte la manche.</p>
+          <fieldset>
+            <legend>Difficulté</legend>
+            <div class="difficultes">
+              <label>
+                <input type="radio" name="difficulte" value="facile">
+                <span>Facile</span>
+              </label>
+              <label>
+                <input type="radio" name="difficulte" value="moyen" checked>
+                <span>Moyen</span>
+              </label>
+              <label>
+                <input type="radio" name="difficulte" value="difficile">
+                <span>Difficile</span>
+              </label>
+            </div>
+          </fieldset>
+          <button id="bouton-jouer" type="button">Jouer</button>
+        </div>
+      </section>
+
+      <section id="ecran-fin" class="ecran" aria-labelledby="titre-fin" hidden>
+        <div class="panneau">
+          <h2 id="titre-fin">Manche terminée</h2>
+          <p id="score-final" aria-live="polite"></p>
+          <button id="bouton-rejouer" type="button">Rejouer</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="aide">SOURIS OU FLÈCHES ← → POUR DÉPLACER VOTRE RAQUETTE</p>
+  </main>
+
+  <script id="logique-pong">
+    globalThis.PongLogique = (() => {
+      "use strict";
+
+      const CONFIG = Object.freeze({
+        LARGEUR: 480,
+        HAUTEUR: 640,
+        SCORE_GAGNANT: 11,
+        PAS_SIMULATION: 1 / 120,
+        SERVICE_DELAI: 0.85,
+        RAQUETTE_LARGEUR: 96,
+        RAQUETTE_HAUTEUR: 12,
+        RAQUETTE_MARGE: 24,
+        JOUEUR_VITESSE: 430,
+        BALLE_RAYON: 7,
+        BALLE_VITESSE_INITIALE: 280,
+        BALLE_VITESSE_MAX: 680,
+        BALLE_ACCELERATION: 1.055,
+        BALLE_ANGLE_MAX: Math.PI / 3,
+        BALLE_ANGLE_SERVICE: 0.38,
+        IA: Object.freeze({
+          facile: Object.freeze({ vitesse: 175 }),
+          moyen: Object.freeze({ vitesse: 270 }),
+          difficile: Object.freeze({ vitesse: 390 })
+        })
+      });
+
+      function limiter(valeur, minimum, maximum) {
+        return Math.max(minimum, Math.min(maximum, valeur));
+      }
+
+      function creerRaquette(y) {
+        return {
+          x: (CONFIG.LARGEUR - CONFIG.RAQUETTE_LARGEUR) / 2,
+          y,
+          largeur: CONFIG.RAQUETTE_LARGEUR,
+          hauteur: CONFIG.RAQUETTE_HAUTEUR
+        };
+      }
+
+      function preparerService(etat, directionService) {
+        etat.directionService = directionService < 0 ? -1 : 1;
+        etat.serviceDans = CONFIG.SERVICE_DELAI;
+        etat.balle.x = CONFIG.LARGEUR / 2;
+        etat.balle.y = CONFIG.HAUTEUR / 2;
+        etat.balle.vx = 0;
+        etat.balle.vy = 0;
+      }
+
+      function creerEtat(difficulte = "moyen", directionService = 1) {
+        if (!CONFIG.IA[difficulte]) {
+          throw new Error(`Difficulté inconnue : ${difficulte}`);
+        }
+
+        const etat = {
+          difficulte,
+          joueur: creerRaquette(CONFIG.HAUTEUR - CONFIG.RAQUETTE_MARGE - CONFIG.RAQUETTE_HAUTEUR),
+          adverse: creerRaquette(CONFIG.RAQUETTE_MARGE),
+          balle: {
+            x: CONFIG.LARGEUR / 2,
+            y: CONFIG.HAUTEUR / 2,
+            vx: 0,
+            vy: 0,
+            rayon: CONFIG.BALLE_RAYON
+          },
+          score: { joueur: 0, adverse: 0 },
+          gagnant: null,
+          directionService: 1,
+          serviceDans: 0
+        };
+
+        preparerService(etat, directionService);
+        return etat;
+      }
+
+      function lancerBalle(etat, angleService = 0) {
+        if (etat.gagnant) {
+          return;
+        }
+
+        const angle = limiter(angleService, -CONFIG.BALLE_ANGLE_SERVICE, CONFIG.BALLE_ANGLE_SERVICE);
+        const vitesse = CONFIG.BALLE_VITESSE_INITIALE;
+        etat.balle.vx = Math.sin(angle) * vitesse;
+        etat.balle.vy = Math.cos(angle) * vitesse * etat.directionService;
+        etat.serviceDans = 0;
+      }
+
+      function deplacerJoueur(etat, delta, commande = {}) {
+        const raquette = etat.joueur;
+        const direction = Number(Boolean(commande.droite)) - Number(Boolean(commande.gauche));
+
+        if (direction !== 0) {
+          raquette.x += direction * CONFIG.JOUEUR_VITESSE * delta;
+        } else if (Number.isFinite(commande.cibleSouris)) {
+          raquette.x = commande.cibleSouris - raquette.largeur / 2;
+        }
+
+        raquette.x = limiter(raquette.x, 0, CONFIG.LARGEUR - raquette.largeur);
+      }
+
+      function deplacerAdverse(etat, delta) {
+        const raquette = etat.adverse;
+        const regulation = CONFIG.IA[etat.difficulte];
+        const cible = etat.balle.vy < 0 ? etat.balle.x : CONFIG.LARGEUR / 2;
+        const centre = raquette.x + raquette.largeur / 2;
+        const deplacementMaximal = regulation.vitesse * delta;
+        raquette.x += limiter(cible - centre, -deplacementMaximal, deplacementMaximal);
+        raquette.x = limiter(raquette.x, 0, CONFIG.LARGEUR - raquette.largeur);
+      }
+
+      function rebondirSurRaquette(etat, raquette, direction) {
+        const balle = etat.balle;
+        const vitesseActuelle = Math.hypot(balle.vx, balle.vy) || CONFIG.BALLE_VITESSE_INITIALE;
+        const vitesse = Math.min(vitesseActuelle * CONFIG.BALLE_ACCELERATION, CONFIG.BALLE_VITESSE_MAX);
+        const impact = limiter(
+          (balle.x - (raquette.x + raquette.largeur / 2)) / (raquette.largeur / 2),
+          -1,
+          1
+        );
+        const angle = impact * CONFIG.BALLE_ANGLE_MAX;
+
+        balle.vx = Math.sin(angle) * vitesse;
+        balle.vy = Math.cos(angle) * vitesse * direction;
+
+        if (direction < 0) {
+          balle.y = raquette.y - balle.rayon;
+        } else {
+          balle.y = raquette.y + raquette.hauteur + balle.rayon;
+        }
+      }
+
+      function marquerPoint(etat, camp) {
+        if (etat.gagnant || (camp !== "joueur" && camp !== "adverse")) {
+          return;
+        }
+
+        etat.score[camp] += 1;
+
+        if (etat.score[camp] >= CONFIG.SCORE_GAGNANT) {
+          etat.gagnant = camp;
+        }
+
+        preparerService(etat, camp === "joueur" ? -1 : 1);
+
+        if (etat.gagnant) {
+          etat.serviceDans = 0;
+        }
+      }
+
+      function deplacerBalle(etat, delta) {
+        const evenements = [];
+
+        if (etat.gagnant || etat.serviceDans > 0) {
+          return evenements;
+        }
+
+        const balle = etat.balle;
+        const yPrecedent = balle.y;
+        balle.x += balle.vx * delta;
+        balle.y += balle.vy * delta;
+
+        if (balle.x - balle.rayon <= 0 && balle.vx < 0) {
+          balle.x = balle.rayon;
+          balle.vx = Math.abs(balle.vx);
+          evenements.push("mur");
+        } else if (balle.x + balle.rayon >= CONFIG.LARGEUR && balle.vx > 0) {
+          balle.x = CONFIG.LARGEUR - balle.rayon;
+          balle.vx = -Math.abs(balle.vx);
+          evenements.push("mur");
+        }
+
+        const joueur = etat.joueur;
+        const toucheJoueur = balle.vy > 0 &&
+          yPrecedent + balle.rayon <= joueur.y &&
+          balle.y + balle.rayon >= joueur.y &&
+          balle.x + balle.rayon >= joueur.x &&
+          balle.x - balle.rayon <= joueur.x + joueur.largeur;
+
+        if (toucheJoueur) {
+          rebondirSurRaquette(etat, joueur, -1);
+          evenements.push("raquette");
+        }
+
+        const adverse = etat.adverse;
+        const toucheAdverse = balle.vy < 0 &&
+          yPrecedent - balle.rayon >= adverse.y + adverse.hauteur &&
+          balle.y - balle.rayon <= adverse.y + adverse.hauteur &&
+          balle.x + balle.rayon >= adverse.x &&
+          balle.x - balle.rayon <= adverse.x + adverse.largeur;
+
+        if (toucheAdverse) {
+          rebondirSurRaquette(etat, adverse, 1);
+          evenements.push("raquette");
+        }
+
+        if (balle.y + balle.rayon < 0) {
+          marquerPoint(etat, "joueur");
+          evenements.push("point-joueur");
+        } else if (balle.y - balle.rayon > CONFIG.HAUTEUR) {
+          marquerPoint(etat, "adverse");
+          evenements.push("point-adverse");
+        }
+
+        return evenements;
+      }
+
+      function actualiserJeu(etat, delta, commande = {}, angleService = 0) {
+        if (etat.gagnant) {
+          return [];
+        }
+
+        deplacerJoueur(etat, delta, commande);
+        deplacerAdverse(etat, delta);
+
+        if (etat.serviceDans > 0) {
+          etat.serviceDans = Math.max(0, etat.serviceDans - delta);
+          if (etat.serviceDans === 0) {
+            lancerBalle(etat, angleService);
+          }
+          return [];
+        }
+
+        return deplacerBalle(etat, delta);
+      }
+
+      return Object.freeze({
+        CONFIG,
+        creerEtat,
+        preparerService,
+        lancerBalle,
+        deplacerJoueur,
+        deplacerAdverse,
+        deplacerBalle,
+        marquerPoint,
+        actualiserJeu,
+        limiter
+      });
+    })();
+  </script>
+
+  <script id="interface-pong">
+    (() => {
+      "use strict";
+
+      const {
+        CONFIG,
+        creerEtat,
+        actualiserJeu
+      } = globalThis.PongLogique;
+
+      const canevas = document.getElementById("terrain");
+      const contexte = canevas.getContext("2d");
+      const ecranAccueil = document.getElementById("ecran-accueil");
+      const ecranFin = document.getElementById("ecran-fin");
+      const scoreJoueur = document.getElementById("score-joueur");
+      const scoreAdverse = document.getElementById("score-adverse");
+      const titreFin = document.getElementById("titre-fin");
+      const scoreFinal = document.getElementById("score-final");
+      const boutonJouer = document.getElementById("bouton-jouer");
+      const boutonRejouer = document.getElementById("bouton-rejouer");
+
+      let etat = creerEtat("moyen");
+      let mode = "accueil";
+      let dernierTemps = 0;
+      let accumulateur = 0;
+      let cibleSouris = null;
+      let contexteAudio = null;
+      const touches = { gauche: false, droite: false };
+
+      function assurerAudio() {
+        const ClasseAudio = window.AudioContext || window.webkitAudioContext;
+        if (!ClasseAudio) {
+          return;
+        }
+
+        if (!contexteAudio) {
+          contexteAudio = new ClasseAudio();
+        }
+
+        if (contexteAudio.state === "suspended") {
+          contexteAudio.resume().catch(() => {});
+        }
+      }
+
+      function jouerSon(frequence, duree, volume) {
+        if (!contexteAudio || contexteAudio.state !== "running") {
+          return;
+        }
+
+        const maintenant = contexteAudio.currentTime;
+        const oscillateur = contexteAudio.createOscillator();
+        const gain = contexteAudio.createGain();
+        oscillateur.type = "square";
+        oscillateur.frequency.setValueAtTime(frequence, maintenant);
+        gain.gain.setValueAtTime(volume, maintenant);
+        gain.gain.exponentialRampToValueAtTime(0.0001, maintenant + duree);
+        oscillateur.connect(gain);
+        gain.connect(contexteAudio.destination);
+        oscillateur.start(maintenant);
+        oscillateur.stop(maintenant + duree);
+      }
+
+      function gererEvenements(evenements) {
+        for (const evenement of evenements) {
+          if (evenement === "mur") {
+            jouerSon(390, 0.035, 0.025);
+          } else if (evenement === "raquette") {
+            jouerSon(640, 0.05, 0.035);
+          } else if (evenement.startsWith("point-")) {
+            jouerSon(170, 0.12, 0.04);
+            mettreAJourScore();
+          }
+        }
+      }
+
+      function mettreAJourScore() {
+        scoreJoueur.textContent = String(etat.score.joueur);
+        scoreAdverse.textContent = String(etat.score.adverse);
+      }
+
+      function reinitialiserControles() {
+        touches.gauche = false;
+        touches.droite = false;
+        cibleSouris = null;
+      }
+
+      function demarrerPartie(difficulte) {
+        assurerAudio();
+        etat = creerEtat(difficulte, Math.random() < 0.5 ? -1 : 1);
+        mode = "jeu";
+        accumulateur = 0;
+        reinitialiserControles();
+        mettreAJourScore();
+        ecranAccueil.hidden = true;
+        ecranFin.hidden = true;
+        canevas.focus({ preventScroll: true });
+      }
+
+      function terminerPartie() {
+        mode = "fin";
+        const victoire = etat.gagnant === "joueur";
+        titreFin.textContent = victoire ? "Victoire !" : "Défaite";
+        scoreFinal.textContent = `Score final : ${etat.score.joueur} — ${etat.score.adverse}`;
+        ecranFin.hidden = false;
+        jouerSon(victoire ? 880 : 150, 0.2, 0.045);
+        boutonRejouer.focus({ preventScroll: true });
+      }
+
+      function dessinerRaquette(raquette, couleur) {
+        contexte.fillStyle = couleur;
+        contexte.shadowColor = couleur;
+        contexte.shadowBlur = 12;
+        contexte.fillRect(raquette.x, raquette.y, raquette.largeur, raquette.hauteur);
+        contexte.shadowBlur = 0;
+      }
+
+      function dessiner() {
+        contexte.clearRect(0, 0, CONFIG.LARGEUR, CONFIG.HAUTEUR);
+        contexte.fillStyle = "#050810";
+        contexte.fillRect(0, 0, CONFIG.LARGEUR, CONFIG.HAUTEUR);
+
+        contexte.strokeStyle = "#21334a";
+        contexte.lineWidth = 2;
+        contexte.setLineDash([8, 12]);
+        contexte.beginPath();
+        contexte.moveTo(CONFIG.LARGEUR / 2, 0);
+        contexte.lineTo(CONFIG.LARGEUR / 2, CONFIG.HAUTEUR);
+        contexte.stroke();
+        contexte.setLineDash([]);
+
+        dessinerRaquette(etat.adverse, "#ff5ccf");
+        dessinerRaquette(etat.joueur, "#55e6ff");
+
+        contexte.fillStyle = "#d9f7ff";
+        contexte.shadowColor = "#55e6ff";
+        contexte.shadowBlur = 14;
+        contexte.beginPath();
+        contexte.arc(etat.balle.x, etat.balle.y, etat.balle.rayon, 0, Math.PI * 2);
+        contexte.fill();
+        contexte.shadowBlur = 0;
+
+        if (mode === "jeu" && etat.serviceDans > 0) {
+          contexte.fillStyle = "#8293a8";
+          contexte.font = "16px 'Courier New', monospace";
+          contexte.textAlign = "center";
+          contexte.fillText("PRÊT", CONFIG.LARGEUR / 2, CONFIG.HAUTEUR / 2 - 28);
+        }
+      }
+
+      function boucle(temps) {
+        const ecoule = dernierTemps === 0 ? 0 : Math.min((temps - dernierTemps) / 1000, 0.05);
+        dernierTemps = temps;
+
+        if (mode === "jeu") {
+          accumulateur += ecoule;
+
+          while (accumulateur >= CONFIG.PAS_SIMULATION) {
+            const angleService = (Math.random() * 2 - 1) * CONFIG.BALLE_ANGLE_SERVICE;
+            const evenements = actualiserJeu(
+              etat,
+              CONFIG.PAS_SIMULATION,
+              {
+                gauche: touches.gauche,
+                droite: touches.droite,
+                cibleSouris
+              },
+              angleService
+            );
+
+            gererEvenements(evenements);
+            accumulateur -= CONFIG.PAS_SIMULATION;
+
+            if (etat.gagnant) {
+              terminerPartie();
+              accumulateur = 0;
+              break;
+            }
+          }
+        }
+
+        dessiner();
+        requestAnimationFrame(boucle);
+      }
+
+      function convertirPositionSouris(evenement) {
+        const limites = canevas.getBoundingClientRect();
+        return (evenement.clientX - limites.left) * CONFIG.LARGEUR / limites.width;
+      }
+
+      canevas.addEventListener("pointermove", (evenement) => {
+        if (mode !== "jeu") {
+          return;
+        }
+
+        cibleSouris = convertirPositionSouris(evenement);
+        touches.gauche = false;
+        touches.droite = false;
+      });
+
+      canevas.addEventListener("pointerdown", (evenement) => {
+        assurerAudio();
+        canevas.focus({ preventScroll: true });
+
+        if (mode === "jeu") {
+          cibleSouris = convertirPositionSouris(evenement);
+        }
+      });
+
+      document.addEventListener("keydown", (evenement) => {
+        if (mode !== "jeu" || (evenement.key !== "ArrowLeft" && evenement.key !== "ArrowRight")) {
+          return;
+        }
+
+        evenement.preventDefault();
+        cibleSouris = null;
+
+        if (evenement.key === "ArrowLeft") {
+          touches.gauche = true;
+        } else {
+          touches.droite = true;
+        }
+      });
+
+      document.addEventListener("keyup", (evenement) => {
+        if (evenement.key === "ArrowLeft") {
+          touches.gauche = false;
+        } else if (evenement.key === "ArrowRight") {
+          touches.droite = false;
+        }
+      });
+
+      window.addEventListener("blur", reinitialiserControles);
+
+      boutonJouer.addEventListener("click", () => {
+        const choix = document.querySelector('input[name="difficulte"]:checked');
+        demarrerPartie(choix ? choix.value : "moyen");
+      });
+
+      boutonRejouer.addEventListener("click", () => {
+        demarrerPartie(etat.difficulte);
+      });
+
+      mettreAJourScore();
+      dessiner();
+      requestAnimationFrame(boucle);
+    })();
+  </script>
+</body>
+</html>
