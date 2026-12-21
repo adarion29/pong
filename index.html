@@ -298,14 +298,14 @@
     </section>
 
     <div class="cadre-jeu">
-      <canvas id="terrain" width="480" height="640" tabindex="0" aria-label="Terrain de Pong. Utilisez la souris ou les flèches gauche et droite.">
+      <canvas id="terrain" width="480" height="640" tabindex="0" aria-label="Terrain de Pong. Souris ou flèches pour vous déplacer. Maintenez Espace ou le clic gauche pour charger.">
         Votre navigateur doit prendre en charge Canvas pour afficher le jeu.
       </canvas>
 
       <section id="ecran-accueil" class="ecran" aria-labelledby="titre-accueil">
         <div class="panneau">
           <h2 id="titre-accueil">Prêt à jouer ?</h2>
-          <p>Premier à 11 points remporte la manche.</p>
+          <p>Premier à 11 points remporte la manche.<br>Maintenez Espace ou le clic gauche pour charger.</p>
           <fieldset>
             <legend>Difficulté</legend>
             <div class="difficultes">
@@ -336,7 +336,7 @@
       </section>
     </div>
 
-    <p class="aide">SOURIS OU FLÈCHES ← → POUR DÉPLACER VOTRE RAQUETTE</p>
+    <p class="aide">SOURIS / FLÈCHES : DÉPLACER — ESPACE OU CLIC GAUCHE : CHARGER (VITESSE RÉDUITE)</p>
   </main>
 
   <script id="logique-pong">
@@ -353,16 +353,43 @@
         RAQUETTE_HAUTEUR: 12,
         RAQUETTE_MARGE: 24,
         JOUEUR_VITESSE: 430,
+        JOUEUR_VITESSE_SOURIS: 860,
         BALLE_RAYON: 7,
         BALLE_VITESSE_INITIALE: 280,
         BALLE_VITESSE_MAX: 680,
         BALLE_ACCELERATION: 1.055,
         BALLE_ANGLE_MAX: Math.PI / 3,
         BALLE_ANGLE_SERVICE: 0.38,
+        CHARGE: Object.freeze({
+          DUREE: 1.5,
+          MALUS_LATERAL: 0.5,
+          RETOMBEE_PAR_SECONDE: 1.25,
+          BONUS_VITESSE: 2.5,
+          ANGLE_IMPREVISIBLE: 0.22,
+          AUDIO_FREQUENCE_DEBUT: 180,
+          AUDIO_FREQUENCE_FIN: 760,
+          ONDE_DUREE: 0.38,
+          FLASH_DUREE: 0.16
+        }),
         IA: Object.freeze({
-          facile: Object.freeze({ vitesse: 175 }),
-          moyen: Object.freeze({ vitesse: 270 }),
-          difficile: Object.freeze({ vitesse: 390 })
+          facile: Object.freeze({
+            vitesse: 175,
+            precision: 0,
+            chargeFenetre: 0.55,
+            chargeLateralMax: 45
+          }),
+          moyen: Object.freeze({
+            vitesse: 270,
+            precision: 0.65,
+            chargeFenetre: 1.05,
+            chargeLateralMax: 90
+          }),
+          difficile: Object.freeze({
+            vitesse: 390,
+            precision: 1,
+            chargeFenetre: 1.65,
+            chargeLateralMax: 150
+          })
         })
       });
 
@@ -370,12 +397,20 @@
         return Math.max(minimum, Math.min(maximum, valeur));
       }
 
-      function creerRaquette(y) {
+      function reinitialiserCharge(raquette) {
+        raquette.charge = 0;
+        raquette.chargement = false;
+      }
+
+      function creerRaquette(y, camp) {
         return {
           x: (CONFIG.LARGEUR - CONFIG.RAQUETTE_LARGEUR) / 2,
           y,
           largeur: CONFIG.RAQUETTE_LARGEUR,
-          hauteur: CONFIG.RAQUETTE_HAUTEUR
+          hauteur: CONFIG.RAQUETTE_HAUTEUR,
+          camp,
+          charge: 0,
+          chargement: false
         };
       }
 
@@ -386,6 +421,8 @@
         etat.balle.y = CONFIG.HAUTEUR / 2;
         etat.balle.vx = 0;
         etat.balle.vy = 0;
+        reinitialiserCharge(etat.joueur);
+        reinitialiserCharge(etat.adverse);
       }
 
       function creerEtat(difficulte = "moyen", directionService = 1) {
@@ -395,8 +432,8 @@
 
         const etat = {
           difficulte,
-          joueur: creerRaquette(CONFIG.HAUTEUR - CONFIG.RAQUETTE_MARGE - CONFIG.RAQUETTE_HAUTEUR),
-          adverse: creerRaquette(CONFIG.RAQUETTE_MARGE),
+          joueur: creerRaquette(CONFIG.HAUTEUR - CONFIG.RAQUETTE_MARGE - CONFIG.RAQUETTE_HAUTEUR, "joueur"),
+          adverse: creerRaquette(CONFIG.RAQUETTE_MARGE, "adverse"),
           balle: {
             x: CONFIG.LARGEUR / 2,
             y: CONFIG.HAUTEUR / 2,
@@ -426,14 +463,112 @@
         etat.serviceDans = 0;
       }
 
+      function actualiserCharge(raquette, delta, souhait) {
+        const evenements = [];
+
+        if (souhait && !raquette.chargement) {
+          raquette.chargement = true;
+          evenements.push(`charge-debut-${raquette.camp}`);
+        } else if (!souhait && raquette.chargement) {
+          raquette.chargement = false;
+          evenements.push(`charge-fin-${raquette.camp}`);
+        }
+
+        if (raquette.chargement) {
+          raquette.charge = limiter(
+            raquette.charge + delta / CONFIG.CHARGE.DUREE,
+            0,
+            1
+          );
+        } else {
+          raquette.charge = limiter(
+            raquette.charge - delta * CONFIG.CHARGE.RETOMBEE_PAR_SECONDE,
+            0,
+            1
+          );
+        }
+
+        return evenements;
+      }
+
+      function estChargeActive(raquette) {
+        return raquette.charge > 0;
+      }
+
+      function reflechirX(x, minimum, maximum) {
+        const largeur = maximum - minimum;
+        if (largeur <= 0) {
+          return minimum;
+        }
+
+        const periode = largeur * 2;
+        const phase = ((x - minimum) % periode + periode) % periode;
+        return minimum + (phase <= largeur ? phase : periode - phase);
+      }
+
+      function predireImpactAdverse(etat) {
+        const balle = etat.balle;
+        const raquette = etat.adverse;
+
+        if (balle.vy >= 0) {
+          return { x: balle.x, temps: Number.POSITIVE_INFINITY };
+        }
+
+        const yCible = raquette.y + raquette.hauteur + balle.rayon;
+        const temps = Math.max(0, (balle.y - yCible) / -balle.vy);
+        const xBrut = balle.x + balle.vx * temps;
+        return {
+          x: reflechirX(xBrut, balle.rayon, CONFIG.LARGEUR - balle.rayon),
+          temps
+        };
+      }
+
+      function cibleAdverse(etat) {
+        if (etat.balle.vy >= 0) {
+          return CONFIG.LARGEUR / 2;
+        }
+
+        const regulation = CONFIG.IA[etat.difficulte];
+        const prediction = predireImpactAdverse(etat);
+        return etat.balle.x + (prediction.x - etat.balle.x) * regulation.precision;
+      }
+
+      function deciderChargeIA(etat) {
+        if (etat.gagnant || etat.serviceDans > 0 || etat.balle.vy >= 0) {
+          return false;
+        }
+
+        const raquette = etat.adverse;
+        const regulation = CONFIG.IA[etat.difficulte];
+        const prediction = predireImpactAdverse(etat);
+        const centre = raquette.x + raquette.largeur / 2;
+        const cible = cibleAdverse(etat);
+        const deplacementLateral = Math.abs(cible - centre);
+        const limite = regulation.chargeLateralMax * (raquette.chargement ? 1.5 : 1);
+
+        if (deplacementLateral > limite) {
+          return false;
+        }
+
+        if (raquette.chargement) {
+          return true;
+        }
+
+        return prediction.temps > 0 && prediction.temps <= regulation.chargeFenetre;
+      }
+
       function deplacerJoueur(etat, delta, commande = {}) {
         const raquette = etat.joueur;
         const direction = Number(Boolean(commande.droite)) - Number(Boolean(commande.gauche));
+        const vitesseBase = direction !== 0 ? CONFIG.JOUEUR_VITESSE : CONFIG.JOUEUR_VITESSE_SOURIS;
+        const vitesse = vitesseBase * (raquette.chargement ? CONFIG.CHARGE.MALUS_LATERAL : 1);
+        const deplacementMaximal = vitesse * delta;
 
         if (direction !== 0) {
-          raquette.x += direction * CONFIG.JOUEUR_VITESSE * delta;
+          raquette.x += direction * deplacementMaximal;
         } else if (Number.isFinite(commande.cibleSouris)) {
-          raquette.x = commande.cibleSouris - raquette.largeur / 2;
+          const cible = commande.cibleSouris - raquette.largeur / 2;
+          raquette.x += limiter(cible - raquette.x, -deplacementMaximal, deplacementMaximal);
         }
 
         raquette.x = limiter(raquette.x, 0, CONFIG.LARGEUR - raquette.largeur);
@@ -442,23 +577,31 @@
       function deplacerAdverse(etat, delta) {
         const raquette = etat.adverse;
         const regulation = CONFIG.IA[etat.difficulte];
-        const cible = etat.balle.vy < 0 ? etat.balle.x : CONFIG.LARGEUR / 2;
         const centre = raquette.x + raquette.largeur / 2;
-        const deplacementMaximal = regulation.vitesse * delta;
-        raquette.x += limiter(cible - centre, -deplacementMaximal, deplacementMaximal);
+        const vitesse = regulation.vitesse * (raquette.chargement ? CONFIG.CHARGE.MALUS_LATERAL : 1);
+        const deplacementMaximal = vitesse * delta;
+        raquette.x += limiter(cibleAdverse(etat) - centre, -deplacementMaximal, deplacementMaximal);
         raquette.x = limiter(raquette.x, 0, CONFIG.LARGEUR - raquette.largeur);
       }
 
-      function rebondirSurRaquette(etat, raquette, direction) {
+      function rebondirSurRaquette(etat, raquette, direction, aleaCharge = 0) {
         const balle = etat.balle;
+        const chargeActive = estChargeActive(raquette);
         const vitesseActuelle = Math.hypot(balle.vx, balle.vy) || CONFIG.BALLE_VITESSE_INITIALE;
-        const vitesse = Math.min(vitesseActuelle * CONFIG.BALLE_ACCELERATION, CONFIG.BALLE_VITESSE_MAX);
+        const vitesseStandard = Math.min(vitesseActuelle * CONFIG.BALLE_ACCELERATION, CONFIG.BALLE_VITESSE_MAX);
+        const vitesse = chargeActive
+          ? Math.min(vitesseStandard * CONFIG.CHARGE.BONUS_VITESSE, CONFIG.BALLE_VITESSE_MAX)
+          : vitesseStandard;
         const impact = limiter(
           (balle.x - (raquette.x + raquette.largeur / 2)) / (raquette.largeur / 2),
           -1,
           1
         );
-        const angle = impact * CONFIG.BALLE_ANGLE_MAX;
+        const angle = limiter(
+          impact * CONFIG.BALLE_ANGLE_MAX + (chargeActive ? aleaCharge * CONFIG.CHARGE.ANGLE_IMPREVISIBLE : 0),
+          -CONFIG.BALLE_ANGLE_MAX,
+          CONFIG.BALLE_ANGLE_MAX
+        );
 
         balle.vx = Math.sin(angle) * vitesse;
         balle.vy = Math.cos(angle) * vitesse * direction;
@@ -468,6 +611,9 @@
         } else {
           balle.y = raquette.y + raquette.hauteur + balle.rayon;
         }
+
+        reinitialiserCharge(raquette);
+        return { decharge: chargeActive };
       }
 
       function marquerPoint(etat, camp) {
@@ -488,7 +634,7 @@
         }
       }
 
-      function deplacerBalle(etat, delta) {
+      function deplacerBalle(etat, delta, aleaCharge = 0) {
         const evenements = [];
 
         if (etat.gagnant || etat.serviceDans > 0) {
@@ -518,8 +664,8 @@
           balle.x - balle.rayon <= joueur.x + joueur.largeur;
 
         if (toucheJoueur) {
-          rebondirSurRaquette(etat, joueur, -1);
-          evenements.push("raquette");
+          const rebond = rebondirSurRaquette(etat, joueur, -1, aleaCharge);
+          evenements.push(rebond.decharge ? "decharge-joueur" : "raquette");
         }
 
         const adverse = etat.adverse;
@@ -530,8 +676,8 @@
           balle.x - balle.rayon <= adverse.x + adverse.largeur;
 
         if (toucheAdverse) {
-          rebondirSurRaquette(etat, adverse, 1);
-          evenements.push("raquette");
+          const rebond = rebondirSurRaquette(etat, adverse, 1, aleaCharge);
+          evenements.push(rebond.decharge ? "decharge-adverse" : "raquette");
         }
 
         if (balle.y + balle.rayon < 0) {
@@ -545,10 +691,15 @@
         return evenements;
       }
 
-      function actualiserJeu(etat, delta, commande = {}, angleService = 0) {
+      function actualiserJeu(etat, delta, commande = {}, angleService = 0, aleaCharge = 0) {
         if (etat.gagnant) {
           return [];
         }
+
+        const evenements = [
+          ...actualiserCharge(etat.joueur, delta, Boolean(commande.charge)),
+          ...actualiserCharge(etat.adverse, delta, deciderChargeIA(etat))
+        ];
 
         deplacerJoueur(etat, delta, commande);
         deplacerAdverse(etat, delta);
@@ -558,10 +709,11 @@
           if (etat.serviceDans === 0) {
             lancerBalle(etat, angleService);
           }
-          return [];
+          return evenements;
         }
 
-        return deplacerBalle(etat, delta);
+        evenements.push(...deplacerBalle(etat, delta, aleaCharge));
+        return evenements;
       }
 
       return Object.freeze({
@@ -569,6 +721,11 @@
         creerEtat,
         preparerService,
         lancerBalle,
+        actualiserCharge,
+        estChargeActive,
+        reflechirX,
+        predireImpactAdverse,
+        deciderChargeIA,
         deplacerJoueur,
         deplacerAdverse,
         deplacerBalle,
@@ -606,7 +763,11 @@
       let accumulateur = 0;
       let cibleSouris = null;
       let contexteAudio = null;
-      const touches = { gauche: false, droite: false };
+      let clicCharge = false;
+      let flashChoc = 0;
+      const touches = { gauche: false, droite: false, charge: false };
+      const sonsCharge = new Map();
+      const ondesChoc = [];
 
       function assurerAudio() {
         const ClasseAudio = window.AudioContext || window.webkitAudioContext;
@@ -623,7 +784,7 @@
         }
       }
 
-      function jouerSon(frequence, duree, volume) {
+      function jouerSon(frequence, duree, volume, type = "square") {
         if (!contexteAudio || contexteAudio.state !== "running") {
           return;
         }
@@ -631,7 +792,7 @@
         const maintenant = contexteAudio.currentTime;
         const oscillateur = contexteAudio.createOscillator();
         const gain = contexteAudio.createGain();
-        oscillateur.type = "square";
+        oscillateur.type = type;
         oscillateur.frequency.setValueAtTime(frequence, maintenant);
         gain.gain.setValueAtTime(volume, maintenant);
         gain.gain.exponentialRampToValueAtTime(0.0001, maintenant + duree);
@@ -641,13 +802,81 @@
         oscillateur.stop(maintenant + duree);
       }
 
+      function demarrerSonCharge(camp) {
+        arreterSonCharge(camp);
+        if (!contexteAudio || contexteAudio.state !== "running") {
+          return;
+        }
+
+        const maintenant = contexteAudio.currentTime;
+        const oscillateur = contexteAudio.createOscillator();
+        const gain = contexteAudio.createGain();
+        oscillateur.type = "triangle";
+        oscillateur.frequency.setValueAtTime(CONFIG.CHARGE.AUDIO_FREQUENCE_DEBUT, maintenant);
+        gain.gain.setValueAtTime(0.0001, maintenant);
+        gain.gain.exponentialRampToValueAtTime(0.025, maintenant + 0.08);
+        oscillateur.connect(gain);
+        gain.connect(contexteAudio.destination);
+        oscillateur.start(maintenant);
+        sonsCharge.set(camp, { oscillateur, gain });
+      }
+
+      function arreterSonCharge(camp) {
+        const son = sonsCharge.get(camp);
+        if (!son) {
+          return;
+        }
+
+        sonsCharge.delete(camp);
+        const maintenant = contexteAudio.currentTime;
+        son.gain.gain.cancelScheduledValues(maintenant);
+        son.gain.gain.setTargetAtTime(0.0001, maintenant, 0.025);
+        son.oscillateur.stop(maintenant + 0.1);
+      }
+
+      function arreterTousSonsCharge() {
+        for (const camp of Array.from(sonsCharge.keys())) {
+          arreterSonCharge(camp);
+        }
+      }
+
+      function mettreAJourSonsCharge() {
+        if (!contexteAudio) {
+          return;
+        }
+
+        for (const [camp, son] of sonsCharge) {
+          const charge = etat[camp].charge;
+          const frequence = CONFIG.CHARGE.AUDIO_FREQUENCE_DEBUT +
+            (CONFIG.CHARGE.AUDIO_FREQUENCE_FIN - CONFIG.CHARGE.AUDIO_FREQUENCE_DEBUT) * charge;
+          son.oscillateur.frequency.setTargetAtTime(frequence, contexteAudio.currentTime, 0.03);
+        }
+      }
+
       function gererEvenements(evenements) {
         for (const evenement of evenements) {
-          if (evenement === "mur") {
+          if (evenement.startsWith("charge-debut-")) {
+            demarrerSonCharge(evenement.slice("charge-debut-".length));
+          } else if (evenement.startsWith("charge-fin-")) {
+            arreterSonCharge(evenement.slice("charge-fin-".length));
+          } else if (evenement.startsWith("decharge-")) {
+            const camp = evenement.slice("decharge-".length);
+            const raquette = etat[camp];
+            arreterSonCharge(camp);
+            jouerSon(95, 0.24, 0.09, "sawtooth");
+            ondesChoc.push({
+              x: raquette.x + raquette.largeur / 2,
+              y: raquette.y + raquette.hauteur / 2,
+              temps: 0,
+              couleur: camp === "joueur" ? "#55e6ff" : "#ff5ccf"
+            });
+            flashChoc = CONFIG.CHARGE.FLASH_DUREE;
+          } else if (evenement === "mur") {
             jouerSon(390, 0.035, 0.025);
           } else if (evenement === "raquette") {
             jouerSon(640, 0.05, 0.035);
           } else if (evenement.startsWith("point-")) {
+            arreterTousSonsCharge();
             jouerSon(170, 0.12, 0.04);
             mettreAJourScore();
           }
@@ -662,7 +891,10 @@
       function reinitialiserControles() {
         touches.gauche = false;
         touches.droite = false;
+        touches.charge = false;
+        clicCharge = false;
         cibleSouris = null;
+        arreterTousSonsCharge();
       }
 
       function demarrerPartie(difficulte) {
@@ -670,6 +902,8 @@
         etat = creerEtat(difficulte, Math.random() < 0.5 ? -1 : 1);
         mode = "jeu";
         accumulateur = 0;
+        flashChoc = 0;
+        ondesChoc.length = 0;
         reinitialiserControles();
         mettreAJourScore();
         ecranAccueil.hidden = true;
@@ -679,6 +913,7 @@
 
       function terminerPartie() {
         mode = "fin";
+        arreterTousSonsCharge();
         const victoire = etat.gagnant === "joueur";
         titreFin.textContent = victoire ? "Victoire !" : "Défaite";
         scoreFinal.textContent = `Score final : ${etat.score.joueur} — ${etat.score.adverse}`;
@@ -688,10 +923,54 @@
       }
 
       function dessinerRaquette(raquette, couleur) {
+        const charge = raquette.charge;
         contexte.fillStyle = couleur;
         contexte.shadowColor = couleur;
-        contexte.shadowBlur = 12;
+        contexte.shadowBlur = 12 + charge * 30;
         contexte.fillRect(raquette.x, raquette.y, raquette.largeur, raquette.hauteur);
+
+        if (charge > 0) {
+          const marge = 3 + charge * 5;
+          contexte.globalAlpha = 0.25 + charge * 0.75;
+          contexte.strokeStyle = couleur;
+          contexte.lineWidth = 2 + charge * 2;
+          contexte.shadowBlur = 18 + charge * 25;
+          contexte.strokeRect(
+            raquette.x - marge,
+            raquette.y - marge,
+            raquette.largeur + marge * 2,
+            raquette.hauteur + marge * 2
+          );
+
+          const yJauge = raquette.camp === "joueur"
+            ? raquette.y - 10
+            : raquette.y + raquette.hauteur + 6;
+          contexte.globalAlpha = 0.85;
+          contexte.shadowBlur = 0;
+          contexte.fillStyle = "#21334a";
+          contexte.fillRect(raquette.x, yJauge, raquette.largeur, 3);
+          contexte.fillStyle = couleur;
+          contexte.fillRect(raquette.x, yJauge, raquette.largeur * charge, 3);
+        }
+
+        contexte.globalAlpha = 1;
+        contexte.shadowBlur = 0;
+      }
+
+      function dessinerOndesChoc() {
+        for (const onde of ondesChoc) {
+          const progression = Math.min(onde.temps / CONFIG.CHARGE.ONDE_DUREE, 1);
+          contexte.globalAlpha = 1 - progression;
+          contexte.strokeStyle = onde.couleur;
+          contexte.shadowColor = onde.couleur;
+          contexte.shadowBlur = 12;
+          contexte.lineWidth = 3;
+          contexte.beginPath();
+          contexte.arc(onde.x, onde.y, 12 + progression * 100, 0, Math.PI * 2);
+          contexte.stroke();
+        }
+
+        contexte.globalAlpha = 1;
         contexte.shadowBlur = 0;
       }
 
@@ -719,12 +998,20 @@
         contexte.arc(etat.balle.x, etat.balle.y, etat.balle.rayon, 0, Math.PI * 2);
         contexte.fill();
         contexte.shadowBlur = 0;
+        dessinerOndesChoc();
 
         if (mode === "jeu" && etat.serviceDans > 0) {
           contexte.fillStyle = "#8293a8";
           contexte.font = "16px 'Courier New', monospace";
           contexte.textAlign = "center";
           contexte.fillText("PRÊT", CONFIG.LARGEUR / 2, CONFIG.HAUTEUR / 2 - 28);
+        }
+
+        if (flashChoc > 0) {
+          contexte.globalAlpha = flashChoc / CONFIG.CHARGE.FLASH_DUREE * 0.18;
+          contexte.fillStyle = "#d9f7ff";
+          contexte.fillRect(0, 0, CONFIG.LARGEUR, CONFIG.HAUTEUR);
+          contexte.globalAlpha = 1;
         }
       }
 
@@ -737,15 +1024,18 @@
 
           while (accumulateur >= CONFIG.PAS_SIMULATION) {
             const angleService = (Math.random() * 2 - 1) * CONFIG.BALLE_ANGLE_SERVICE;
+            const aleaCharge = Math.random() * 2 - 1;
             const evenements = actualiserJeu(
               etat,
               CONFIG.PAS_SIMULATION,
               {
                 gauche: touches.gauche,
                 droite: touches.droite,
+                charge: touches.charge || clicCharge,
                 cibleSouris
               },
-              angleService
+              angleService,
+              aleaCharge
             );
 
             gererEvenements(evenements);
@@ -757,7 +1047,17 @@
               break;
             }
           }
+
+          mettreAJourSonsCharge();
         }
+
+        for (let index = ondesChoc.length - 1; index >= 0; index -= 1) {
+          ondesChoc[index].temps += ecoule;
+          if (ondesChoc[index].temps >= CONFIG.CHARGE.ONDE_DUREE) {
+            ondesChoc.splice(index, 1);
+          }
+        }
+        flashChoc = Math.max(0, flashChoc - ecoule);
 
         dessiner();
         requestAnimationFrame(boucle);
@@ -784,17 +1084,41 @@
 
         if (mode === "jeu") {
           cibleSouris = convertirPositionSouris(evenement);
+          if (evenement.button === 0) {
+            clicCharge = true;
+          }
         }
       });
 
+      window.addEventListener("pointerup", (evenement) => {
+        if (evenement.button === 0) {
+          clicCharge = false;
+        }
+      });
+
+      window.addEventListener("pointercancel", () => {
+        clicCharge = false;
+      });
+
       document.addEventListener("keydown", (evenement) => {
-        if (mode !== "jeu" || (evenement.key !== "ArrowLeft" && evenement.key !== "ArrowRight")) {
+        if (mode !== "jeu") {
+          return;
+        }
+
+        const fleche = evenement.key === "ArrowLeft" || evenement.key === "ArrowRight";
+        const espace = evenement.code === "Space" || evenement.key === " ";
+        if (!fleche && !espace) {
           return;
         }
 
         evenement.preventDefault();
-        cibleSouris = null;
 
+        if (espace) {
+          touches.charge = true;
+          return;
+        }
+
+        cibleSouris = null;
         if (evenement.key === "ArrowLeft") {
           touches.gauche = true;
         } else {
@@ -803,7 +1127,9 @@
       });
 
       document.addEventListener("keyup", (evenement) => {
-        if (evenement.key === "ArrowLeft") {
+        if (evenement.code === "Space" || evenement.key === " ") {
+          touches.charge = false;
+        } else if (evenement.key === "ArrowLeft") {
           touches.gauche = false;
         } else if (evenement.key === "ArrowRight") {
           touches.droite = false;
