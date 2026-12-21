@@ -1,6 +1,6 @@
 # STATE — Pong
 
-> **Lecture exceptionnelle :** ne pas lire ce fichier lors d’une livraison ordinaire ou au simple démarrage d’une session. Le lire uniquement après une perte de contexte — compaction, nouvelle conversation ou historique indisponible — ou lorsque l’utilisateur demande explicitement une reprise.
+> **Lecture exceptionnelle :** ne pas lire ce fichier lors d’une livraison ordinaire ou au simple démarrage d’une session. Le lire uniquement après une perte de contexte — compaction, nouvelle conversation ou historique indisponible — ou lorsque l’utilisateur demande explicitement une reprise ou une modification documentée du fichier.
 
 ## Point de reprise validé
 
@@ -32,7 +32,8 @@
 ## Procédure de reprise
 
 1. Vérifier l’état réel avec `git status`, `git log origin/main` et les PR distantes.
-2. Comparer ces références à ce résumé ; **Git, le code et les PR distantes priment sur ce fichier** en cas de différence.
+2. Comparer ces références à ce résumé ; **Git, le code et les PR distantes priment sur ce fichier** en cas de différence. Signaler toute obsolescence et proposer sa correction avant de continuer.
 3. Demander à l’utilisateur la feature et le dépôt cible avant toute action.
 4. Créer une branche `vibe/<feature>-<suffixe-unique>` depuis le `main` distant à jour, sans réutiliser aveuglément une ancienne branche.
-5. Ne mettre à jour `STATE.md` que lors d’un checkpoint demandé ou d’un changement d’état validé par l’utilisateur.
+5. Proposer la mise à jour de `STATE.md` **après chaque PR fusionnée** ou à chaque checkpoint demandé, sans attendre plusieurs features.
+6. Ne jamais réutiliser une branche ou un commit mentionné dans ce fichier sans vérification distante, et ne pas modifier le fichier hors de ces jalons validés.
