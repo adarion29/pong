@@ -364,7 +364,7 @@
           DUREE: 1.5,
           MALUS_LATERAL: 0.5,
           RETOMBEE_PAR_SECONDE: 1.25,
-          BONUS_VITESSE: 2.5,
+          BONUS_VITESSE_MAX: 0.30,
           ANGLE_IMPREVISIBLE: 0.22,
           AUDIO_FREQUENCE_DEBUT: 180,
           AUDIO_FREQUENCE_FIN: 760,
@@ -587,10 +587,14 @@
       function rebondirSurRaquette(etat, raquette, direction, aleaCharge = 0) {
         const balle = etat.balle;
         const chargeActive = estChargeActive(raquette);
+        const niveauCharge = raquette.charge;
         const vitesseActuelle = Math.hypot(balle.vx, balle.vy) || CONFIG.BALLE_VITESSE_INITIALE;
         const vitesseStandard = Math.min(vitesseActuelle * CONFIG.BALLE_ACCELERATION, CONFIG.BALLE_VITESSE_MAX);
         const vitesse = chargeActive
-          ? Math.min(vitesseStandard * CONFIG.CHARGE.BONUS_VITESSE, CONFIG.BALLE_VITESSE_MAX)
+          ? Math.min(
+            vitesseStandard * (1 + CONFIG.CHARGE.BONUS_VITESSE_MAX * niveauCharge),
+            CONFIG.BALLE_VITESSE_MAX
+          )
           : vitesseStandard;
         const impact = limiter(
           (balle.x - (raquette.x + raquette.largeur / 2)) / (raquette.largeur / 2),
