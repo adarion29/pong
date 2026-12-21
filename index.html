@@ -42,9 +42,13 @@
     }
 
     .arcade {
-      width: min(92vw, 480px, 60vh);
-      min-width: 260px;
+      width: min(92vw, 480px, calc(75vh - 128px));
+      min-width: min(260px, 92vw);
       text-align: center;
+    }
+
+    .arcade.paysage {
+      width: min(94vw, 960px, calc(133.333vh - 227px));
     }
 
     h1 {
@@ -214,6 +218,116 @@
       outline-offset: 2px;
     }
 
+    .orientations {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .orientations label {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .orientations input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .orientations label > span {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 7px 4px;
+      border: 1px solid var(--bordure);
+      border-radius: 4px;
+      color: var(--discret);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+    }
+
+    .orientations input:checked + span {
+      border-color: var(--cyan);
+      background: rgb(85 230 255 / 8%);
+      color: var(--cyan);
+    }
+
+    .orientations input:focus-visible + span {
+      outline: 2px solid var(--texte);
+      outline-offset: 2px;
+    }
+
+    .apercu {
+      position: relative;
+      display: inline-block;
+      flex: 0 0 auto;
+      border: 1px solid currentColor;
+      border-radius: 2px;
+      opacity: 0.8;
+    }
+
+    .apercu::before,
+    .apercu::after {
+      content: "";
+      position: absolute;
+      background: currentColor;
+      box-shadow: 0 0 5px currentColor;
+    }
+
+    .apercu i {
+      position: absolute;
+      top: calc(50% - 1px);
+      left: calc(50% - 1px);
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .apercu-portrait {
+      width: 22px;
+      height: 32px;
+    }
+
+    .apercu-portrait::before,
+    .apercu-portrait::after {
+      left: 4px;
+      width: 12px;
+      height: 2px;
+    }
+
+    .apercu-portrait::before {
+      top: 3px;
+    }
+
+    .apercu-portrait::after {
+      bottom: 3px;
+    }
+
+    .apercu-paysage {
+      width: 36px;
+      height: 24px;
+    }
+
+    .apercu-paysage::before,
+    .apercu-paysage::after {
+      top: 4px;
+      width: 2px;
+      height: 14px;
+    }
+
+    .apercu-paysage::before {
+      left: 3px;
+    }
+
+    .apercu-paysage::after {
+      right: 3px;
+    }
+
     button {
       width: 100%;
       padding: 12px 18px;
@@ -296,6 +410,26 @@
       border-top: 1px dashed rgb(85 230 255 / 35%);
     }
 
+    .zones-tactiles.paysage {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: 1fr;
+    }
+
+    .zones-tactiles.paysage .zone-tactile {
+      border-top: 0;
+      border-bottom: 0;
+    }
+
+    .zones-tactiles.paysage #zone-joueur {
+      order: 1;
+      border-right: 1px dashed rgb(85 230 255 / 35%);
+    }
+
+    .zones-tactiles.paysage #zone-adverse {
+      order: 2;
+      border-left: 1px dashed rgb(255 92 207 / 35%);
+    }
+
     .zone-label {
       position: absolute;
       top: 8px;
@@ -343,10 +477,6 @@
     @media (max-height: 700px) {
       body {
         padding: 8px;
-      }
-
-      .arcade {
-        width: min(92vw, 480px, 56vh);
       }
 
       h1 {
@@ -431,6 +561,25 @@
               </label>
             </div>
           </fieldset>
+          <fieldset id="fieldset-orientation">
+            <legend>Orientation</legend>
+            <div class="orientations">
+              <label>
+                <input id="orientation-portrait" type="radio" name="orientation" value="portrait" checked>
+                <span>
+                  <span class="apercu apercu-portrait" aria-hidden="true"><i></i></span>
+                  <span>Portrait</span>
+                </span>
+              </label>
+              <label>
+                <input id="orientation-paysage" type="radio" name="orientation" value="paysage">
+                <span>
+                  <span class="apercu apercu-paysage" aria-hidden="true"><i></i></span>
+                  <span>Paysage</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
           <fieldset id="fieldset-difficulte">
             <legend>Difficulté</legend>
             <div class="difficultes">
@@ -450,9 +599,9 @@
           </fieldset>
           <p id="consigne-solo" class="consigne">Solo : Espace ou clic gauche pour charger.</p>
           <div id="controles-deux" class="controles-deux" hidden>
-            <p><strong>Joueur 1 — bas</strong><br>Flèches ← → : déplacer<br>Entrée : charger</p>
-            <p><strong>Joueur 2 — haut</strong><br>Q / D : déplacer<br>E : charger</p>
-            <p class="note-clavier">Q / D / E sont lus par lettre : compatible AZERTY et QWERTY. Espace reste réservé au solo.</p>
+            <p id="controle-joueur"><strong>Joueur 1 — bas</strong><br>Flèches ← → : déplacer<br>Entrée : charger</p>
+            <p id="controle-adverse"><strong>Joueur 2 — haut</strong><br>Q / D : déplacer<br>E : charger</p>
+            <p id="note-clavier" class="note-clavier">Q / D / E sont lus par lettre : compatible AZERTY et QWERTY. Espace reste réservé au solo.</p>
             <label id="option-tactile" class="option-tactile" hidden>
               <input id="tactile-split" type="checkbox">
               <span>Activer le split-screen tactile</span>
@@ -480,9 +629,17 @@
     globalThis.PongLogique = (() => {
       "use strict";
 
+      const TERRAIN = Object.freeze({
+        portrait: Object.freeze({ largeur: 480, hauteur: 640 }),
+        paysage: Object.freeze({ largeur: 640, hauteur: 480 })
+      });
+
       const CONFIG = Object.freeze({
-        LARGEUR: 480,
-        HAUTEUR: 640,
+        LARGEUR: TERRAIN.portrait.largeur,
+        HAUTEUR: TERRAIN.portrait.hauteur,
+        TERRAIN,
+        ORIENTATION_DEFAUT: "portrait",
+        CLE_STOCKAGE_ORIENTATION: "pong.orientation",
         SCORE_GAGNANT: 11,
         PAS_SIMULATION: 1 / 120,
         SERVICE_DELAI: 0.85,
@@ -549,6 +706,65 @@
         return Math.max(minimum, Math.min(maximum, valeur));
       }
 
+      function dimensionsTerrain(orientation = CONFIG.ORIENTATION_DEFAUT) {
+        if (!Object.prototype.hasOwnProperty.call(TERRAIN, orientation)) {
+          throw new Error(`Orientation inconnue : ${orientation}`);
+        }
+        return TERRAIN[orientation];
+      }
+
+      function estPaysage(etat) {
+        return etat.orientation === "paysage";
+      }
+
+      function axeLongitudinal(etat) {
+        return estPaysage(etat) ? "x" : "y";
+      }
+
+      function axeLateral(etat) {
+        return estPaysage(etat) ? "y" : "x";
+      }
+
+      function cleVitesse(axe) {
+        return axe === "x" ? "vx" : "vy";
+      }
+
+      function dimensionLongitudinale(objet, etat) {
+        return estPaysage(etat) ? objet.largeur : objet.hauteur;
+      }
+
+      function dimensionLaterale(objet, etat) {
+        return estPaysage(etat) ? objet.hauteur : objet.largeur;
+      }
+
+      function dimensionLongitudinaleTerrain(etat) {
+        const dimensions = dimensionsTerrain(etat.orientation);
+        return estPaysage(etat) ? dimensions.largeur : dimensions.hauteur;
+      }
+
+      function dimensionLateraleTerrain(etat) {
+        const dimensions = dimensionsTerrain(etat.orientation);
+        return estPaysage(etat) ? dimensions.hauteur : dimensions.largeur;
+      }
+
+      function signeCoteJoueur(etat) {
+        return estPaysage(etat) ? -1 : 1;
+      }
+
+      function signeCoteAdverse(etat) {
+        return -signeCoteJoueur(etat);
+      }
+
+      function centreLateralRaquette(raquette, etat) {
+        const axe = axeLateral(etat);
+        return raquette[axe] + dimensionLaterale(raquette, etat) / 2;
+      }
+
+      function faceRaquette(raquette, etat, signeCote) {
+        const axe = axeLongitudinal(etat);
+        return raquette[axe] + (signeCote < 0 ? dimensionLongitudinale(raquette, etat) : 0);
+      }
+
       function reinitialiserCharge(raquette) {
         raquette.charge = 0;
         raquette.chargement = false;
@@ -558,12 +774,34 @@
         raquette.etatCharge = raquette.recuperation > 0 ? "recuperation" : "neutre";
       }
 
-      function creerRaquette(y, camp) {
+      function creerRaquette(orientation, camp) {
+        const etat = { orientation };
+        const dimensions = dimensionsTerrain(orientation);
+        const joueur = camp === "joueur";
+        let geometrie;
+
+        if (estPaysage(etat)) {
+          geometrie = {
+            x: joueur
+              ? CONFIG.RAQUETTE_MARGE
+              : dimensions.largeur - CONFIG.RAQUETTE_MARGE - CONFIG.RAQUETTE_HAUTEUR,
+            y: (dimensions.hauteur - CONFIG.RAQUETTE_LARGEUR) / 2,
+            largeur: CONFIG.RAQUETTE_HAUTEUR,
+            hauteur: CONFIG.RAQUETTE_LARGEUR
+          };
+        } else {
+          geometrie = {
+            x: (dimensions.largeur - CONFIG.RAQUETTE_LARGEUR) / 2,
+            y: joueur
+              ? dimensions.hauteur - CONFIG.RAQUETTE_MARGE - CONFIG.RAQUETTE_HAUTEUR
+              : CONFIG.RAQUETTE_MARGE,
+            largeur: CONFIG.RAQUETTE_LARGEUR,
+            hauteur: CONFIG.RAQUETTE_HAUTEUR
+          };
+        }
+
         return {
-          x: (CONFIG.LARGEUR - CONFIG.RAQUETTE_LARGEUR) / 2,
-          y,
-          largeur: CONFIG.RAQUETTE_LARGEUR,
-          hauteur: CONFIG.RAQUETTE_HAUTEUR,
+          ...geometrie,
           camp,
           etatCharge: "neutre",
           charge: 0,
@@ -576,17 +814,18 @@
       }
 
       function preparerService(etat, directionService) {
+        const dimensions = dimensionsTerrain(etat.orientation);
         etat.directionService = directionService < 0 ? -1 : 1;
         etat.serviceDans = CONFIG.SERVICE_DELAI;
-        etat.balle.x = CONFIG.LARGEUR / 2;
-        etat.balle.y = CONFIG.HAUTEUR / 2;
+        etat.balle.x = dimensions.largeur / 2;
+        etat.balle.y = dimensions.hauteur / 2;
         etat.balle.vx = 0;
         etat.balle.vy = 0;
         reinitialiserCharge(etat.joueur);
         reinitialiserCharge(etat.adverse);
       }
 
-      function creerEtat(difficulte = "moyen", directionService = 1, modeJeu = "solo") {
+      function creerEtat(difficulte = "moyen", directionService = 1, modeJeu = "solo", orientation = CONFIG.ORIENTATION_DEFAUT) {
         if (!CONFIG.IA[difficulte]) {
           throw new Error(`Difficulté inconnue : ${difficulte}`);
         }
@@ -594,14 +833,16 @@
           throw new Error(`Mode de jeu inconnu : ${modeJeu}`);
         }
 
+        const dimensions = dimensionsTerrain(orientation);
         const etat = {
           difficulte,
           mode: modeJeu,
-          joueur: creerRaquette(CONFIG.HAUTEUR - CONFIG.RAQUETTE_MARGE - CONFIG.RAQUETTE_HAUTEUR, "joueur"),
-          adverse: creerRaquette(CONFIG.RAQUETTE_MARGE, "adverse"),
+          orientation,
+          joueur: creerRaquette(orientation, "joueur"),
+          adverse: creerRaquette(orientation, "adverse"),
           balle: {
-            x: CONFIG.LARGEUR / 2,
-            y: CONFIG.HAUTEUR / 2,
+            x: dimensions.largeur / 2,
+            y: dimensions.hauteur / 2,
             vx: 0,
             vy: 0,
             rayon: CONFIG.BALLE_RAYON
@@ -617,15 +858,26 @@
         return etat;
       }
 
+      function fixerVitesseBalle(etat, angle, vitesse, direction) {
+        const longitudinale = Math.cos(angle) * vitesse * direction * signeCoteJoueur(etat);
+        const laterale = Math.sin(angle) * vitesse;
+
+        if (estPaysage(etat)) {
+          etat.balle.vx = longitudinale;
+          etat.balle.vy = laterale;
+        } else {
+          etat.balle.vx = laterale;
+          etat.balle.vy = longitudinale;
+        }
+      }
+
       function lancerBalle(etat, angleService = 0) {
         if (etat.gagnant) {
           return;
         }
 
         const angle = limiter(angleService, -CONFIG.BALLE_ANGLE_SERVICE, CONFIG.BALLE_ANGLE_SERVICE);
-        const vitesse = CONFIG.BALLE_VITESSE_INITIALE;
-        etat.balle.vx = Math.sin(angle) * vitesse;
-        etat.balle.vy = Math.cos(angle) * vitesse * etat.directionService;
+        fixerVitesseBalle(etat, angle, CONFIG.BALLE_VITESSE_INITIALE, etat.directionService);
         etat.serviceDans = 0;
       }
 
@@ -713,32 +965,39 @@
         return raquette.chargement ? 1 - CONFIG.CHARGE.MALUS_LATERAL : 1;
       }
 
-      function reflechirX(x, minimum, maximum) {
+      function reflechirCoordonnee(valeur, minimum, maximum) {
         const largeur = maximum - minimum;
         if (largeur <= 0) {
           return minimum;
         }
 
         const periode = largeur * 2;
-        const phase = ((x - minimum) % periode + periode) % periode;
+        const phase = ((valeur - minimum) % periode + periode) % periode;
         return minimum + (phase <= largeur ? phase : periode - phase);
       }
 
       function predireImpactAdverse(etat) {
         const balle = etat.balle;
         const raquette = etat.adverse;
+        const axeLong = axeLongitudinal(etat);
+        const axeLat = axeLateral(etat);
+        const vitesseLong = balle[cleVitesse(axeLong)];
+        const signeAdverse = signeCoteAdverse(etat);
 
-        if (balle.vy >= 0) {
-          return { x: balle.x, temps: Number.POSITIVE_INFINITY };
+        if (vitesseLong * signeAdverse <= 0) {
+          return { lateral: balle[axeLat], x: balle[axeLat], temps: Number.POSITIVE_INFINITY };
         }
 
-        const yCible = raquette.y + raquette.hauteur + balle.rayon;
-        const temps = Math.max(0, (balle.y - yCible) / -balle.vy);
-        const xBrut = balle.x + balle.vx * temps;
-        return {
-          x: reflechirX(xBrut, balle.rayon, CONFIG.LARGEUR - balle.rayon),
-          temps
-        };
+        const face = faceRaquette(raquette, etat, signeAdverse);
+        const cibleLong = face - balle.rayon * signeAdverse;
+        const temps = Math.max(0, (cibleLong - balle[axeLong]) / vitesseLong);
+        const lateralBrut = balle[axeLat] + balle[cleVitesse(axeLat)] * temps;
+        const lateral = reflechirCoordonnee(
+          lateralBrut,
+          balle.rayon,
+          dimensionLateraleTerrain(etat) - balle.rayon
+        );
+        return { lateral, x: lateral, temps };
       }
 
       function facteurAgressiviteIA(etat) {
@@ -749,25 +1008,32 @@
       }
 
       function cibleAdverse(etat) {
-        if (etat.balle.vy >= 0) {
-          return CONFIG.LARGEUR / 2;
+        const axeLong = axeLongitudinal(etat);
+        const axeLat = axeLateral(etat);
+        const vitesseLong = etat.balle[cleVitesse(axeLong)];
+
+        if (vitesseLong * signeCoteAdverse(etat) <= 0) {
+          return dimensionLateraleTerrain(etat) / 2;
         }
 
         const regulation = CONFIG.IA[etat.difficulte];
         const precision = limiter(regulation.precision * facteurAgressiviteIA(etat), 0, 1);
         const prediction = predireImpactAdverse(etat);
-        return etat.balle.x + (prediction.x - etat.balle.x) * precision;
+        return etat.balle[axeLat] + (prediction.lateral - etat.balle[axeLat]) * precision;
       }
 
       function deciderChargeIA(etat, aleaIA = 0) {
         const raquette = etat.adverse;
         const regulation = CONFIG.IA[etat.difficulte];
+        const axeLong = axeLongitudinal(etat);
+        const vitesseLong = etat.balle[cleVitesse(axeLong)];
 
         if (etat.mode === "deux") {
           return false;
         }
 
-        if (estEnRecuperation(raquette) || etat.gagnant || etat.serviceDans > 0 || etat.balle.vy >= 0) {
+        if (estEnRecuperation(raquette) || etat.gagnant || etat.serviceDans > 0 ||
+            vitesseLong * signeCoteAdverse(etat) <= 0) {
           if (!raquette.chargement && raquette.charge <= 0) {
             raquette.timingInitialise = false;
             raquette.erreurTiming = 0;
@@ -776,7 +1042,7 @@
         }
 
         const prediction = predireImpactAdverse(etat);
-        const centre = raquette.x + raquette.largeur / 2;
+        const centre = centreLateralRaquette(raquette, etat);
         const cible = cibleAdverse(etat);
         const deplacementLateral = Math.abs(cible - centre);
         const agressivite = facteurAgressiviteIA(etat);
@@ -803,19 +1069,26 @@
         return prediction.temps > 0 && prediction.temps <= fenetre;
       }
 
-      function deplacerRaquetteHumain(raquette, delta, commande, vitesseClavier, vitesseCible) {
-        const direction = Number(Boolean(commande.droite)) - Number(Boolean(commande.gauche));
+      function deplacerRaquetteHumain(raquette, delta, commande, vitesseClavier, vitesseCible, etat = { orientation: CONFIG.ORIENTATION_DEFAUT }) {
+        const paysage = estPaysage(etat);
+        const negatif = paysage ? commande.haut : commande.gauche;
+        const positif = paysage ? commande.bas : commande.droite;
+        const direction = Number(Boolean(commande.positif ?? positif)) - Number(Boolean(commande.negatif ?? negatif));
         const vitesseBase = direction !== 0 ? vitesseClavier : vitesseCible;
         const deplacementMaximal = vitesseBase * multiplicateurMouvement(raquette) * delta;
+        const axe = axeLateral(etat);
+        const dimension = dimensionLaterale(raquette, etat);
+        const maximum = dimensionLateraleTerrain(etat) - dimension;
+        const cible = commande.cible ?? commande.cibleSouris;
 
         if (direction !== 0) {
-          raquette.x += direction * deplacementMaximal;
-        } else if (Number.isFinite(commande.cibleSouris)) {
-          const cible = commande.cibleSouris - raquette.largeur / 2;
-          raquette.x += limiter(cible - raquette.x, -deplacementMaximal, deplacementMaximal);
+          raquette[axe] += direction * deplacementMaximal;
+        } else if (Number.isFinite(cible)) {
+          const cibleCoordonnee = cible - dimension / 2;
+          raquette[axe] += limiter(cibleCoordonnee - raquette[axe], -deplacementMaximal, deplacementMaximal);
         }
 
-        raquette.x = limiter(raquette.x, 0, CONFIG.LARGEUR - raquette.largeur);
+        raquette[axe] = limiter(raquette[axe], 0, maximum);
       }
 
       function deplacerJoueur(etat, delta, commande = {}) {
@@ -824,7 +1097,8 @@
           delta,
           commande,
           CONFIG.JOUEUR_VITESSE,
-          CONFIG.JOUEUR_VITESSE_SOURIS
+          CONFIG.JOUEUR_VITESSE_SOURIS,
+          etat
         );
       }
 
@@ -832,26 +1106,33 @@
         const raquette = etat.adverse;
 
         if (etat.mode === "deux") {
+          const paysage = estPaysage(etat);
           deplacerRaquetteHumain(
             raquette,
             delta,
             {
-              gauche: commande.gaucheAdverse,
-              droite: commande.droiteAdverse,
-              cibleSouris: commande.cibleSourisAdverse
+              negatif: paysage ? commande.hautAdverse : commande.gaucheAdverse,
+              positif: paysage ? commande.basAdverse : commande.droiteAdverse,
+              cible: commande.cibleSourisAdverse
             },
             CONFIG.JOUEUR_VITESSE,
-            CONFIG.JOUEUR_VITESSE_SOURIS
+            CONFIG.JOUEUR_VITESSE_SOURIS,
+            etat
           );
           return;
         }
 
         const regulation = CONFIG.IA[etat.difficulte];
-        const centre = raquette.x + raquette.largeur / 2;
+        const axe = axeLateral(etat);
+        const centre = centreLateralRaquette(raquette, etat);
         const vitesse = regulation.vitesse * multiplicateurMouvement(raquette) * facteurAgressiviteIA(etat);
         const deplacementMaximal = vitesse * delta;
-        raquette.x += limiter(cibleAdverse(etat) - centre, -deplacementMaximal, deplacementMaximal);
-        raquette.x = limiter(raquette.x, 0, CONFIG.LARGEUR - raquette.largeur);
+        raquette[axe] += limiter(cibleAdverse(etat) - centre, -deplacementMaximal, deplacementMaximal);
+        raquette[axe] = limiter(
+          raquette[axe],
+          0,
+          dimensionLateraleTerrain(etat) - dimensionLaterale(raquette, etat)
+        );
       }
 
       function rebondirSurRaquette(etat, raquette, direction, aleaCharge = 0) {
@@ -875,8 +1156,9 @@
           type = "decharge";
         }
 
+        const dimension = dimensionLaterale(raquette, etat);
         const impact = limiter(
-          (balle.x - (raquette.x + raquette.largeur / 2)) / (raquette.largeur / 2),
+          (balle[axeLateral(etat)] - centreLateralRaquette(raquette, etat)) / (dimension / 2),
           -1,
           1
         );
@@ -886,20 +1168,19 @@
           CONFIG.BALLE_ANGLE_MAX
         );
 
-        balle.vx = Math.sin(angle) * vitesse;
-        balle.vy = Math.cos(angle) * vitesse * direction;
+        fixerVitesseBalle(etat, angle, vitesse, direction);
 
-        if (direction < 0) {
-          balle.y = raquette.y - balle.rayon;
-        } else {
-          balle.y = raquette.y + raquette.hauteur + balle.rayon;
-        }
+        const signeJoueur = signeCoteJoueur(etat);
+        const signeCote = raquette.camp === "joueur" ? signeJoueur : -signeJoueur;
+        const axeLong = axeLongitudinal(etat);
+        const face = faceRaquette(raquette, etat, signeCote);
+        balle[axeLong] = face - balle.rayon * signeCote;
 
         etat.dernierImpact = {
           camp: raquette.camp,
           type,
-          x: balle.x,
-          y: direction < 0 ? raquette.y : raquette.y + raquette.hauteur
+          x: estPaysage(etat) ? face : balle.x,
+          y: estPaysage(etat) ? balle.y : face
         };
 
         reinitialiserCharge(raquette);
@@ -934,6 +1215,25 @@
         return "raquette";
       }
 
+      function collisionRaquette(etat, raquette, signeCote, longPrecedent) {
+        const balle = etat.balle;
+        const axeLong = axeLongitudinal(etat);
+        const axeLat = axeLateral(etat);
+        const vitesseLong = balle[cleVitesse(axeLong)];
+
+        if (vitesseLong * signeCote <= 0) {
+          return false;
+        }
+
+        const face = faceRaquette(raquette, etat, signeCote);
+        const avant = (longPrecedent + balle.rayon * signeCote - face) * signeCote;
+        const apres = (balle[axeLong] + balle.rayon * signeCote - face) * signeCote;
+        const chevauchementLateral = balle[axeLat] + balle.rayon >= raquette[axeLat] &&
+          balle[axeLat] - balle.rayon <= raquette[axeLat] + dimensionLaterale(raquette, etat);
+
+        return avant <= 0 && apres >= 0 && chevauchementLateral;
+      }
+
       function deplacerBalle(etat, delta, aleaCharge = 0) {
         const evenements = [];
 
@@ -942,48 +1242,48 @@
         }
 
         const balle = etat.balle;
-        const yPrecedent = balle.y;
+        const axeLong = axeLongitudinal(etat);
+        const axeLat = axeLateral(etat);
+        const cleLong = cleVitesse(axeLong);
+        const cleLat = cleVitesse(axeLat);
+        const longPrecedent = balle[axeLong];
         balle.x += balle.vx * delta;
         balle.y += balle.vy * delta;
 
-        if (balle.x - balle.rayon <= 0 && balle.vx < 0) {
-          balle.x = balle.rayon;
-          balle.vx = Math.abs(balle.vx);
+        const limiteLaterale = dimensionLateraleTerrain(etat);
+        if (balle[axeLat] - balle.rayon <= 0 && balle[cleLat] < 0) {
+          balle[axeLat] = balle.rayon;
+          balle[cleLat] = Math.abs(balle[cleLat]);
           evenements.push("mur");
-        } else if (balle.x + balle.rayon >= CONFIG.LARGEUR && balle.vx > 0) {
-          balle.x = CONFIG.LARGEUR - balle.rayon;
-          balle.vx = -Math.abs(balle.vx);
+        } else if (balle[axeLat] + balle.rayon >= limiteLaterale && balle[cleLat] > 0) {
+          balle[axeLat] = limiteLaterale - balle.rayon;
+          balle[cleLat] = -Math.abs(balle[cleLat]);
           evenements.push("mur");
         }
 
+        const signeJoueur = signeCoteJoueur(etat);
+        const signeAdverse = signeCoteAdverse(etat);
         const joueur = etat.joueur;
-        const toucheJoueur = balle.vy > 0 &&
-          yPrecedent + balle.rayon <= joueur.y &&
-          balle.y + balle.rayon >= joueur.y &&
-          balle.x + balle.rayon >= joueur.x &&
-          balle.x - balle.rayon <= joueur.x + joueur.largeur;
+        const adverse = etat.adverse;
 
-        if (toucheJoueur) {
+        if (collisionRaquette(etat, joueur, signeJoueur, longPrecedent)) {
           const rebond = rebondirSurRaquette(etat, joueur, -1, aleaCharge);
           evenements.push(evenementRebond(rebond.type, "joueur"));
         }
 
-        const adverse = etat.adverse;
-        const toucheAdverse = balle.vy < 0 &&
-          yPrecedent - balle.rayon >= adverse.y + adverse.hauteur &&
-          balle.y - balle.rayon <= adverse.y + adverse.hauteur &&
-          balle.x + balle.rayon >= adverse.x &&
-          balle.x - balle.rayon <= adverse.x + adverse.largeur;
-
-        if (toucheAdverse) {
+        if (collisionRaquette(etat, adverse, signeAdverse, longPrecedent)) {
           const rebond = rebondirSurRaquette(etat, adverse, 1, aleaCharge);
           evenements.push(evenementRebond(rebond.type, "adverse"));
         }
 
-        if (balle.y + balle.rayon < 0) {
+        const longueur = dimensionLongitudinaleTerrain(etat);
+        const sortieAdverse = (balle[axeLong] - (signeAdverse > 0 ? longueur : 0)) * signeAdverse - balle.rayon;
+        const sortieJoueur = (balle[axeLong] - (signeJoueur > 0 ? longueur : 0)) * signeJoueur - balle.rayon;
+
+        if (sortieAdverse > 0) {
           marquerPoint(etat, "joueur");
           evenements.push("point-joueur");
-        } else if (balle.y - balle.rayon > CONFIG.HAUTEUR) {
+        } else if (sortieJoueur > 0) {
           marquerPoint(etat, "adverse");
           evenements.push("point-adverse");
         }
@@ -1019,6 +1319,81 @@
         return evenements;
       }
 
+      function transformerPointPourOrientation(point, source, cible) {
+        const dimensionsSource = dimensionsTerrain(source);
+        dimensionsTerrain(cible);
+
+        if (source === cible) {
+          return { x: point.x, y: point.y };
+        }
+        if (source === "portrait") {
+          return { x: dimensionsSource.hauteur - point.y, y: point.x };
+        }
+        return { x: point.y, y: dimensionsSource.largeur - point.x };
+      }
+
+      function transformerVecteurPourOrientation(x, y, source, cible) {
+        dimensionsTerrain(source);
+        dimensionsTerrain(cible);
+
+        if (source === cible) {
+          return { x, y };
+        }
+        if (source === "portrait") {
+          return { x: -y, y: x };
+        }
+        return { x: y, y: -x };
+      }
+
+      function transformerRectanglePourOrientation(rectangle, source, cible) {
+        const premier = transformerPointPourOrientation(rectangle, source, cible);
+        const second = transformerPointPourOrientation({
+          x: rectangle.x + rectangle.largeur,
+          y: rectangle.y + rectangle.hauteur
+        }, source, cible);
+        return {
+          x: Math.min(premier.x, second.x),
+          y: Math.min(premier.y, second.y),
+          largeur: Math.abs(second.x - premier.x),
+          hauteur: Math.abs(second.y - premier.y)
+        };
+      }
+
+      function changerOrientation(etat, orientation) {
+        dimensionsTerrain(orientation);
+        const source = etat.orientation;
+        dimensionsTerrain(source);
+
+        if (source === orientation) {
+          return false;
+        }
+
+        for (const camp of ["joueur", "adverse"]) {
+          Object.assign(
+            etat[camp],
+            transformerRectanglePourOrientation(etat[camp], source, orientation)
+          );
+        }
+
+        const position = transformerPointPourOrientation(etat.balle, source, orientation);
+        const vitesse = transformerVecteurPourOrientation(etat.balle.vx, etat.balle.vy, source, orientation);
+        Object.assign(etat.balle, position, { vx: vitesse.x, vy: vitesse.y });
+
+        if (etat.dernierImpact) {
+          Object.assign(
+            etat.dernierImpact,
+            transformerPointPourOrientation(etat.dernierImpact, source, orientation)
+          );
+        }
+
+        etat.orientation = orientation;
+        return true;
+      }
+
+      function basculerOrientation(etat) {
+        return changerOrientation(etat, estPaysage(etat) ? "portrait" : "paysage");
+      }
+
       return Object.freeze({
         CONFIG,
         creerEtat,
@@ -1028,16 +1403,28 @@
         estChargeActive,
         estEnRecuperation,
         multiplicateurMouvement,
-        reflechirX,
+        reflechirCoordonnee,
+        reflechirX: reflechirCoordonnee,
         predireImpactAdverse,
         facteurAgressiviteIA,
         deciderChargeIA,
         deplacerRaquetteHumain,
         deplacerJoueur,
         deplacerAdverse,
+        rebondirSurRaquette,
+        collisionRaquette,
         deplacerBalle,
         marquerPoint,
         actualiserJeu,
+        dimensionsTerrain,
+        estPaysage,
+        axeLongitudinal,
+        axeLateral,
+        signeCoteJoueur,
+        changerOrientation,
+        basculerOrientation,
+        transformerPointPourOrientation,
+        transformerVecteurPourOrientation,
         limiter
       });
     })();
@@ -1050,11 +1437,19 @@
       const {
         CONFIG,
         creerEtat,
-        actualiserJeu
+        actualiserJeu,
+        dimensionsTerrain,
+        estPaysage,
+        signeCoteJoueur,
+        changerOrientation,
+        basculerOrientation: basculerOrientationLogique,
+        transformerPointPourOrientation,
+        transformerVecteurPourOrientation
       } = globalThis.PongLogique;
 
       const canevas = document.getElementById("terrain");
       const contexte = canevas.getContext("2d");
+      const arcade = document.querySelector(".arcade");
       const ecranAccueil = document.getElementById("ecran-accueil");
       const ecranFin = document.getElementById("ecran-fin");
       const scoreJoueur = document.getElementById("score-joueur");
@@ -1069,17 +1464,50 @@
       const fieldsetDifficulte = document.getElementById("fieldset-difficulte");
       const consigneSolo = document.getElementById("consigne-solo");
       const controlesDeux = document.getElementById("controles-deux");
+      const controleJoueur = document.getElementById("controle-joueur");
+      const controleAdverse = document.getElementById("controle-adverse");
+      const noteClavier = document.getElementById("note-clavier");
       const modeSolo = document.getElementById("mode-solo");
       const modeDeux = document.getElementById("mode-deux");
+      const orientationPortrait = document.getElementById("orientation-portrait");
+      const orientationPaysage = document.getElementById("orientation-paysage");
       const optionTactile = document.getElementById("option-tactile");
       const tactileSplit = document.getElementById("tactile-split");
       const aideTactile = document.getElementById("aide-tactile");
       const zonesTactiles = document.getElementById("zones-tactiles");
       const zoneJoueur = document.getElementById("zone-joueur");
       const zoneAdverse = document.getElementById("zone-adverse");
+      const labelZoneJoueur = zoneJoueur.querySelector(".zone-label");
+      const labelZoneAdverse = zoneAdverse.querySelector(".zone-label");
       const aide = document.getElementById("aide");
 
-      let etat = creerEtat("moyen");
+      function orientationSelectionnee() {
+        return orientationPaysage.checked ? "paysage" : "portrait";
+      }
+
+      function orientationStockee() {
+        try {
+          return window.localStorage.getItem(CONFIG.CLE_STOCKAGE_ORIENTATION) === "paysage"
+            ? "paysage"
+            : "portrait";
+        } catch {
+          return CONFIG.ORIENTATION_DEFAUT;
+        }
+      }
+
+      function memoriserOrientation(orientation) {
+        try {
+          window.localStorage.setItem(CONFIG.CLE_STOCKAGE_ORIENTATION, orientation);
+        } catch {
+          return;
+        }
+      }
+
+      const orientationInitiale = orientationStockee();
+      orientationPortrait.checked = orientationInitiale === "portrait";
+      orientationPaysage.checked = orientationInitiale === "paysage";
+
+      let etat = creerEtat("moyen", 1, "solo", orientationInitiale);
       let mode = "accueil";
       let dernierTemps = 0;
       let accumulateur = 0;
@@ -1091,11 +1519,16 @@
       const touches = {
         gauche: false,
         droite: false,
+        haut: false,
+        bas: false,
         charge: false,
         gaucheAdverse: false,
         droiteAdverse: false,
+        hautAdverse: false,
+        basAdverse: false,
         chargeAdverse: false
       };
+      const actionsClavier = new Map();
       const sonsCharge = new Map();
       const ondesChoc = [];
       const particules = [];
@@ -1226,15 +1659,19 @@
       function ajouterEtincelles(camp, nombre) {
         const raquette = etat[camp];
         const centre = centreRaquette(raquette);
+        const paysage = estPaysage(etat);
+        const signeCote = camp === "joueur" ? signeCoteJoueur(etat) : -signeCoteJoueur(etat);
 
         for (let index = 0; index < nombre; index += 1) {
+          const dispersion = (Math.random() - 0.5) * (paysage ? raquette.hauteur : raquette.largeur);
+          const vitesseSortie = 60 + Math.random() * 160;
           particules.push({
             type: "etincelle",
             camp,
-            x: centre.x + (Math.random() - 0.5) * raquette.largeur,
-            y: centre.y,
-            vx: (Math.random() - 0.5) * 220,
-            vy: (camp === "joueur" ? 1 : -1) * (60 + Math.random() * 160),
+            x: centre.x + (paysage ? 0 : dispersion),
+            y: centre.y + (paysage ? dispersion : 0),
+            vx: paysage ? signeCote * vitesseSortie : (Math.random() - 0.5) * 220,
+            vy: paysage ? (Math.random() - 0.5) * 220 : signeCote * vitesseSortie,
             temps: 0,
             duree: 0.35 + Math.random() * 0.25
           });
@@ -1375,19 +1812,51 @@
         zonesTactiles.hidden = !(mode === "jeu" && tactileActif && etat.mode === "deux");
       }
 
+      function mettreAJourControles(orientation) {
+        const paysage = orientation === "paysage";
+        consigneSolo.textContent = paysage
+          ? "Solo : flèches ↑ ↓ ou mouvement vertical de la souris ; Espace ou clic gauche pour charger."
+          : "Solo : souris ou flèches ← → ; Espace ou clic gauche pour charger.";
+        controleJoueur.innerHTML = paysage
+          ? "<strong>Joueur 1 — gauche</strong><br>Flèches ↑ ↓ : déplacer<br>Entrée : charger"
+          : "<strong>Joueur 1 — bas</strong><br>Flèches ← → : déplacer<br>Entrée : charger";
+        controleAdverse.innerHTML = paysage
+          ? "<strong>Joueur 2 — droite</strong><br>Z / S : déplacer<br>E : charger"
+          : "<strong>Joueur 2 — haut</strong><br>Q / D : déplacer<br>E : charger";
+        noteClavier.textContent = paysage
+          ? "Z / S / E sont lus par lettre : compatible AZERTY et QWERTY. Espace reste réservé au solo."
+          : "Q / D / E sont lus par lettre : compatible AZERTY et QWERTY. Espace reste réservé au solo.";
+        aideTactile.textContent = paysage
+          ? "Glisser verticalement dans sa moitié pour viser ; maintenir le centre « CHARGE »."
+          : "Glisser dans sa moitié pour viser ; maintenir le centre « CHARGE ».";
+      }
+
       function mettreAJourMenu() {
         const deux = modeSelectionne() === "deux";
+        const orientation = mode === "accueil" ? orientationSelectionnee() : etat.orientation;
+        const paysage = orientation === "paysage";
         fieldsetDifficulte.hidden = deux;
         consigneSolo.hidden = deux;
         controlesDeux.hidden = !deux;
         optionTactile.hidden = !deux || !tactileDisponible;
         tactileSplit.disabled = !tactileDisponible;
         aideTactile.hidden = !deux || !tactileDisponible || !tactileSplit.checked;
-        aide.textContent = deux
-          ? (tactileActif
-            ? "J1 : MOITIÉ BASSE — J2 : MOITIÉ HAUTE — CENTRE = CHARGE"
-            : "J1 : ← → + ENTRÉE — J2 : Q / D + E — ÉVITEZ LA SURCHARGE")
-          : "SOURIS / FLÈCHES : DÉPLACER — ESPACE OU CLIC : CHARGER — ÉVITEZ LA SURCHARGE";
+        mettreAJourControles(orientation);
+
+        if (deux) {
+          aide.textContent = tactileActif
+            ? (paysage
+              ? "J1 : MOITIÉ GAUCHE — J2 : MOITIÉ DROITE — CENTRE = CHARGE — R : ORIENTATION"
+              : "J1 : MOITIÉ BASSE — J2 : MOITIÉ HAUTE — CENTRE = CHARGE — R : ORIENTATION")
+            : (paysage
+              ? "J1 : ↑ ↓ + ENTRÉE — J2 : Z / S + E — R : ORIENTATION"
+              : "J1 : ← → + ENTRÉE — J2 : Q / D + E — R : ORIENTATION");
+        } else {
+          aide.textContent = paysage
+            ? "SOURIS VERTICALE / ↑ ↓ : DÉPLACER — ESPACE OU CLIC : CHARGER — R : ORIENTATION"
+            : "SOURIS / FLÈCHES : DÉPLACER — ESPACE OU CLIC : CHARGER — R : ORIENTATION";
+        }
+
         mettreAJourLabels(modeSelectionne());
         mettreAJourZonesTactiles();
       }
@@ -1396,6 +1865,7 @@
         for (const touche of Object.keys(touches)) {
           touches[touche] = false;
         }
+        actionsClavier.clear();
         clicCharge = false;
         cibleSouris = null;
         for (const camp of ["joueur", "adverse"]) {
@@ -1406,16 +1876,83 @@
         arreterTousSonsCharge();
       }
 
-      function demarrerPartie(difficulte, modeJeu = "solo", tactile = false) {
+      function appliquerOrientation() {
+        const dimensions = dimensionsTerrain(etat.orientation);
+        const paysage = estPaysage(etat);
+        arcade.classList.toggle("paysage", paysage);
+        zonesTactiles.classList.toggle("paysage", paysage);
+
+        if (canevas.width !== dimensions.largeur || canevas.height !== dimensions.hauteur) {
+          canevas.width = dimensions.largeur;
+          canevas.height = dimensions.hauteur;
+        }
+
+        canevas.setAttribute(
+          "aria-label",
+          paysage
+            ? "Terrain de Pong horizontal. Joueur à gauche, adversaire à droite. Flèches haut et bas ou souris verticale pour vous déplacer. Espace ou clic gauche pour charger. R change l’orientation."
+            : "Terrain de Pong vertical. Joueur en bas, adversaire en haut. Souris ou flèches gauche et droite pour vous déplacer. Espace ou clic gauche pour charger. R change l’orientation."
+        );
+        labelZoneJoueur.textContent = paysage
+          ? "JOUEUR 1 — GAUCHE — GLISSER POUR VISER"
+          : "JOUEUR 1 — BAS — GLISSER POUR VISER";
+        labelZoneAdverse.textContent = paysage
+          ? "JOUEUR 2 — DROITE — GLISSER POUR VISER"
+          : "JOUEUR 2 — HAUT — GLISSER POUR VISER";
+      }
+
+      function transformerEffetsOrientation(source, cible) {
+        for (const particule of particules) {
+          const position = transformerPointPourOrientation(particule, source, cible);
+          const vitesse = transformerVecteurPourOrientation(particule.vx, particule.vy, source, cible);
+          Object.assign(particule, position, { vx: vitesse.x, vy: vitesse.y });
+        }
+        for (const onde of ondesChoc) {
+          Object.assign(onde, transformerPointPourOrientation(onde, source, cible));
+        }
+      }
+
+      function basculerOrientationInterface() {
+        const source = etat.orientation;
+        if (!basculerOrientationLogique(etat)) {
+          return;
+        }
+
+        const cible = etat.orientation;
+        orientationPortrait.checked = cible === "portrait";
+        orientationPaysage.checked = cible === "paysage";
+        memoriserOrientation(cible);
+        transformerEffetsOrientation(source, cible);
+        cibleSouris = null;
+        ciblesTactiles.joueur = null;
+        ciblesTactiles.adverse = null;
+        for (const touche of ["gauche", "droite", "haut", "bas", "gaucheAdverse", "droiteAdverse", "hautAdverse", "basAdverse"]) {
+          touches[touche] = false;
+        }
+        appliquerOrientation();
+        mettreAJourMenu();
+        dessiner();
+      }
+
+      function changerOrientationMenu() {
+        const orientation = orientationSelectionnee();
+        memoriserOrientation(orientation);
+        changerOrientation(etat, orientation);
+        appliquerOrientation();
+        mettreAJourMenu();
+      }
+
+      function demarrerPartie(difficulte, modeJeu = "solo", tactile = false, orientation = orientationSelectionnee()) {
         assurerAudio();
         tactileActif = modeJeu === "deux" && tactile && tactileDisponible;
-        etat = creerEtat(difficulte, Math.random() < 0.5 ? -1 : 1, modeJeu);
+        etat = creerEtat(difficulte, Math.random() < 0.5 ? -1 : 1, modeJeu, orientation);
         mode = "jeu";
         accumulateur = 0;
         flashChoc = 0;
         ondesChoc.length = 0;
         particules.length = 0;
         reinitialiserControles();
+        appliquerOrientation();
         mettreAJourLabels();
         mettreAJourScore();
         mettreAJourMenu();
@@ -1445,13 +1982,14 @@
         mode = "accueil";
         tactileActif = false;
         reinitialiserControles();
-        etat = creerEtat("moyen");
+        etat = creerEtat("moyen", 1, "solo", orientationSelectionnee());
         ondesChoc.length = 0;
         particules.length = 0;
         flashChoc = 0;
         ecranFin.hidden = true;
         ecranAccueil.hidden = false;
         boutonMenu.hidden = true;
+        appliquerOrientation();
         mettreAJourScore();
         mettreAJourMenu();
       }
@@ -1461,15 +1999,22 @@
           return;
         }
 
-        const yJauge = raquette.y - 10;
-        const largeur = raquette.largeur * ratio;
-        const xRemplissage = raquette.camp === "adverse" && etat.mode === "deux"
-          ? raquette.x + raquette.largeur - largeur
+        const paysage = estPaysage(etat);
+        const longueur = paysage ? raquette.hauteur : raquette.largeur;
+        const largeur = longueur * ratio;
+        const xJauge = paysage
+          ? (raquette.camp === "joueur"
+            ? raquette.x + raquette.largeur + 10
+            : raquette.x - longueur - 10)
           : raquette.x;
+        const yJauge = paysage ? raquette.y + raquette.hauteur / 2 - 1.5 : raquette.y - 10;
+        const xRemplissage = raquette.camp === "adverse" && etat.mode === "deux"
+          ? xJauge + longueur - largeur
+          : xJauge;
         contexte.globalAlpha = alpha;
         contexte.shadowBlur = 0;
         contexte.fillStyle = "#21334a";
-        contexte.fillRect(raquette.x, yJauge, raquette.largeur, 3);
+        contexte.fillRect(xJauge, yJauge, longueur, 3);
         contexte.fillStyle = couleur;
         contexte.fillRect(xRemplissage, yJauge, largeur, 3);
       }
@@ -1547,16 +2092,23 @@
       }
 
       function dessiner() {
-        contexte.clearRect(0, 0, CONFIG.LARGEUR, CONFIG.HAUTEUR);
+        const dimensions = dimensionsTerrain(etat.orientation);
+        const paysage = estPaysage(etat);
+        contexte.clearRect(0, 0, dimensions.largeur, dimensions.hauteur);
         contexte.fillStyle = "#050810";
-        contexte.fillRect(0, 0, CONFIG.LARGEUR, CONFIG.HAUTEUR);
+        contexte.fillRect(0, 0, dimensions.largeur, dimensions.hauteur);
 
         contexte.strokeStyle = "#21334a";
         contexte.lineWidth = 2;
         contexte.setLineDash([8, 12]);
         contexte.beginPath();
-        contexte.moveTo(CONFIG.LARGEUR / 2, 0);
-        contexte.lineTo(CONFIG.LARGEUR / 2, CONFIG.HAUTEUR);
+        if (paysage) {
+          contexte.moveTo(0, dimensions.hauteur / 2);
+          contexte.lineTo(dimensions.largeur, dimensions.hauteur / 2);
+        } else {
+          contexte.moveTo(dimensions.largeur / 2, 0);
+          contexte.lineTo(dimensions.largeur / 2, dimensions.hauteur);
+        }
         contexte.stroke();
         contexte.setLineDash([]);
 
@@ -1577,13 +2129,13 @@
           contexte.fillStyle = "#8293a8";
           contexte.font = "16px 'Courier New', monospace";
           contexte.textAlign = "center";
-          contexte.fillText("PRÊT", CONFIG.LARGEUR / 2, CONFIG.HAUTEUR / 2 - 28);
+          contexte.fillText("PRÊT", dimensions.largeur / 2, dimensions.hauteur / 2 - 28);
         }
 
         if (flashChoc > 0) {
           contexte.globalAlpha = flashChoc / CONFIG.CHARGE.FLASH_DUREE * 0.18;
           contexte.fillStyle = "#d9f7ff";
-          contexte.fillRect(0, 0, CONFIG.LARGEUR, CONFIG.HAUTEUR);
+          contexte.fillRect(0, 0, dimensions.largeur, dimensions.hauteur);
           contexte.globalAlpha = 1;
         }
       }
@@ -1605,10 +2157,14 @@
               {
                 gauche: touches.gauche,
                 droite: touches.droite,
+                haut: touches.haut,
+                bas: touches.bas,
                 charge: touches.charge || clicCharge || chargesTactiles.joueur,
                 cibleSouris: ciblesTactiles.joueur ?? cibleSouris,
                 gaucheAdverse: touches.gaucheAdverse,
                 droiteAdverse: touches.droiteAdverse,
+                hautAdverse: touches.hautAdverse,
+                basAdverse: touches.basAdverse,
                 chargeAdverse: touches.chargeAdverse || chargesTactiles.adverse,
                 cibleSourisAdverse: ciblesTactiles.adverse
               },
@@ -1647,7 +2203,18 @@
 
       function convertirPositionSouris(evenement) {
         const limites = canevas.getBoundingClientRect();
-        return (evenement.clientX - limites.left) * CONFIG.LARGEUR / limites.width;
+        const dimensions = dimensionsTerrain(etat.orientation);
+        if (estPaysage(etat)) {
+          return (evenement.clientY - limites.top) * dimensions.hauteur / (limites.height || 1);
+        }
+        return (evenement.clientX - limites.left) * dimensions.largeur / (limites.width || 1);
+      }
+
+      function effacerDeplacementJoueur() {
+        touches.gauche = false;
+        touches.droite = false;
+        touches.haut = false;
+        touches.bas = false;
       }
 
       canevas.addEventListener("pointermove", (evenement) => {
@@ -1656,8 +2223,7 @@
         }
 
         cibleSouris = convertirPositionSouris(evenement);
-        touches.gauche = false;
-        touches.droite = false;
+        effacerDeplacementJoueur();
       });
 
       canevas.addEventListener("pointerdown", (evenement) => {
@@ -1669,6 +2235,7 @@
 
         if (mode === "jeu") {
           cibleSouris = convertirPositionSouris(evenement);
+          effacerDeplacementJoueur();
           if (evenement.button === 0) {
             clicCharge = true;
           }
@@ -1691,8 +2258,10 @@
         const hauteur = limites.height || 1;
         const x = (evenement.clientX - limites.left) / largeur;
         const y = (evenement.clientY - limites.top) / hauteur;
+        const dimensions = dimensionsTerrain(etat.orientation);
+        const paysage = estPaysage(etat);
         return {
-          x: x * CONFIG.LARGEUR,
+          position: (paysage ? y : x) * (paysage ? dimensions.hauteur : dimensions.largeur),
           centre: x >= 0.3 && x <= 0.7 && y >= 0.35 && y <= 0.65
         };
       }
@@ -1713,7 +2282,7 @@
           canevas.focus({ preventScroll: true });
           const position = positionTactile(zone, evenement);
           pointeursTactiles[camp].set(evenement.pointerId, { centre: position.centre });
-          ciblesTactiles[camp] = position.x;
+          ciblesTactiles[camp] = position.position;
           mettreAJourChargeTactile(camp);
           if (zone.setPointerCapture) {
             zone.setPointerCapture(evenement.pointerId);
@@ -1729,7 +2298,7 @@
           evenement.preventDefault();
           const position = positionTactile(zone, evenement);
           pointeur.centre = position.centre;
-          ciblesTactiles[camp] = position.x;
+          ciblesTactiles[camp] = position.position;
           mettreAJourChargeTactile(camp);
         });
 
@@ -1749,83 +2318,118 @@
         zone.addEventListener("pointercancel", finirPointeur);
       }
 
+      function actionPourTouche(evenement, deux, orientation) {
+        const code = evenement.code;
+        const key = evenement.key;
+        const touche = typeof key === "string" ? key.toLowerCase() : "";
+
+        if ((touche === "r" || code === "KeyR") && !evenement.ctrlKey && !evenement.metaKey && !evenement.altKey) {
+          return "orientation";
+        }
+
+        if (deux && (code === "Space" || key === " ")) {
+          return "ignorer";
+        }
+
+        if (orientation === "paysage") {
+          if (key === "ArrowUp") {
+            return "haut";
+          }
+          if (key === "ArrowDown") {
+            return "bas";
+          }
+          if (deux && key === "Enter") {
+            return "charge";
+          }
+          if (deux && touche === "z") {
+            return "hautAdverse";
+          }
+          if (deux && touche === "s") {
+            return "basAdverse";
+          }
+          if (deux && touche === "e") {
+            return "chargeAdverse";
+          }
+          if (!deux && (code === "Space" || key === " ")) {
+            return "charge";
+          }
+          return null;
+        }
+
+        if (key === "ArrowLeft") {
+          return "gauche";
+        }
+        if (key === "ArrowRight") {
+          return "droite";
+        }
+        if (deux && key === "Enter") {
+          return "charge";
+        }
+        if (deux && touche === "q") {
+          return "gaucheAdverse";
+        }
+        if (deux && touche === "d") {
+          return "droiteAdverse";
+        }
+        if (deux && touche === "e") {
+          return "chargeAdverse";
+        }
+        if (!deux && (code === "Space" || key === " ")) {
+          return "charge";
+        }
+        return null;
+      }
+
+      function cleTouche(evenement) {
+        return evenement.code || evenement.key || "";
+      }
+
       document.addEventListener("keydown", (evenement) => {
         if (mode !== "jeu") {
           return;
         }
 
-        const deux = etat.mode === "deux";
-        const code = evenement.code;
-        const key = evenement.key;
-        const touche = typeof key === "string" ? key.toLowerCase() : "";
-
-        if (deux && (code === "Space" || key === " ")) {
-          evenement.preventDefault();
-          return;
-        }
-
-        let action = null;
-        if (key === "ArrowLeft") {
-          action = "gauche";
-        } else if (key === "ArrowRight") {
-          action = "droite";
-        } else if (deux && key === "Enter") {
-          action = "charge";
-        } else if (deux && touche === "q") {
-          action = "gaucheAdverse";
-        } else if (deux && touche === "d") {
-          action = "droiteAdverse";
-        } else if (deux && touche === "e") {
-          action = "chargeAdverse";
-        } else if (!deux && (code === "Space" || key === " ")) {
-          action = "charge";
-        }
-
+        const action = actionPourTouche(evenement, etat.mode === "deux", etat.orientation);
         if (!action) {
           return;
         }
 
         evenement.preventDefault();
-        if (action === "gauche" || action === "droite") {
+        if (action === "orientation") {
+          if (!evenement.repeat) {
+            basculerOrientationInterface();
+          }
+          return;
+        }
+        if (action === "ignorer") {
+          return;
+        }
+
+        actionsClavier.set(cleTouche(evenement), action);
+        if (["gauche", "droite", "haut", "bas"].includes(action)) {
           cibleSouris = null;
           ciblesTactiles.joueur = null;
-        } else if (action === "gaucheAdverse" || action === "droiteAdverse") {
+        } else if (["gaucheAdverse", "droiteAdverse", "hautAdverse", "basAdverse"].includes(action)) {
           ciblesTactiles.adverse = null;
         }
         touches[action] = true;
       });
 
       document.addEventListener("keyup", (evenement) => {
-        const deux = etat.mode === "deux";
-        const code = evenement.code;
-        const key = evenement.key;
-        const touche = typeof key === "string" ? key.toLowerCase() : "";
-        let action = null;
-
-        if (key === "ArrowLeft") {
-          action = "gauche";
-        } else if (key === "ArrowRight") {
-          action = "droite";
-        } else if (deux && key === "Enter") {
-          action = "charge";
-        } else if (deux && touche === "q") {
-          action = "gaucheAdverse";
-        } else if (deux && touche === "d") {
-          action = "droiteAdverse";
-        } else if (deux && touche === "e") {
-          action = "chargeAdverse";
-        } else if (!deux && (code === "Space" || key === " ")) {
-          action = "charge";
-        }
-
-        if (action) {
+        const cle = cleTouche(evenement);
+        const action = actionsClavier.get(cle) || actionPourTouche(evenement, etat.mode === "deux", etat.orientation);
+        actionsClavier.delete(cle);
+        if (action && action !== "orientation" && action !== "ignorer") {
           touches[action] = false;
         }
       });
 
       window.addEventListener("blur", reinitialiserControles);
+      window.addEventListener("resize", dessiner);
       modeSolo.addEventListener("change", mettreAJourMenu);
       modeDeux.addEventListener("change", mettreAJourMenu);
+      orientationPortrait.addEventListener("change", changerOrientationMenu);
+      orientationPaysage.addEventListener("change", changerOrientationMenu);
       tactileSplit.addEventListener("change", mettreAJourMenu);
 
       boutonJouer.addEventListener("click", () => {
@@ -1834,16 +2438,18 @@
         demarrerPartie(
           choix ? choix.value : "moyen",
           modeJeu,
-          modeJeu === "deux" && tactileSplit.checked
+          modeJeu === "deux" && tactileSplit.checked,
+          orientationSelectionnee()
         );
       });
 
       boutonRejouer.addEventListener("click", () => {
-        demarrerPartie(etat.difficulte, etat.mode, tactileActif);
+        demarrerPartie(etat.difficulte, etat.mode, tactileActif, orientationSelectionnee());
       });
 
       boutonMenu.addEventListener("click", retourMenu);
 
+      appliquerOrientation();
       mettreAJourMenu();
       mettreAJourScore();
       dessiner();
