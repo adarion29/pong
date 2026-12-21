@@ -452,7 +452,7 @@
           <div id="controles-deux" class="controles-deux" hidden>
             <p><strong>Joueur 1 — bas</strong><br>Flèches ← → : déplacer<br>Entrée : charger</p>
             <p><strong>Joueur 2 — haut</strong><br>Q / D : déplacer<br>E : charger</p>
-            <p class="note-clavier">E est choisi pour rester proche de Q / D ; Espace reste réservé au solo.</p>
+            <p class="note-clavier">Q / D / E sont lus par lettre : compatible AZERTY et QWERTY. Espace reste réservé au solo.</p>
             <label id="option-tactile" class="option-tactile" hidden>
               <input id="tactile-split" type="checkbox">
               <span>Activer le split-screen tactile</span>
@@ -1757,6 +1757,7 @@
         const deux = etat.mode === "deux";
         const code = evenement.code;
         const key = evenement.key;
+        const touche = typeof key === "string" ? key.toLowerCase() : "";
 
         if (deux && (code === "Space" || key === " ")) {
           evenement.preventDefault();
@@ -1770,11 +1771,11 @@
           action = "droite";
         } else if (deux && key === "Enter") {
           action = "charge";
-        } else if (deux && code === "KeyQ") {
+        } else if (deux && touche === "q") {
           action = "gaucheAdverse";
-        } else if (deux && code === "KeyD") {
+        } else if (deux && touche === "d") {
           action = "droiteAdverse";
-        } else if (deux && code === "KeyE") {
+        } else if (deux && touche === "e") {
           action = "chargeAdverse";
         } else if (!deux && (code === "Space" || key === " ")) {
           action = "charge";
@@ -1798,6 +1799,7 @@
         const deux = etat.mode === "deux";
         const code = evenement.code;
         const key = evenement.key;
+        const touche = typeof key === "string" ? key.toLowerCase() : "";
         let action = null;
 
         if (key === "ArrowLeft") {
@@ -1806,11 +1808,11 @@
           action = "droite";
         } else if (deux && key === "Enter") {
           action = "charge";
-        } else if (deux && code === "KeyQ") {
+        } else if (deux && touche === "q") {
           action = "gaucheAdverse";
-        } else if (deux && code === "KeyD") {
+        } else if (deux && touche === "d") {
           action = "droiteAdverse";
-        } else if (deux && code === "KeyE") {
+        } else if (deux && touche === "e") {
           action = "chargeAdverse";
         } else if (!deux && (code === "Space" || key === " ")) {
           action = "charge";

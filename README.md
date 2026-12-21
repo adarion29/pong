@@ -14,7 +14,7 @@ Jeu Pong rétro jouable dans le navigateur, réalisé en HTML, CSS et JavaScript
 
 - **Joueur 1, raquette du bas :** flèches ← → pour se déplacer et **Entrée** pour charger.
 - **Joueur 2, raquette du haut :** **Q / D** pour se déplacer et **E** pour charger.
-- **Choix documenté :** E est retenu parce qu’il est proche de Q / D et utilisable d’une main. Espace reste réservé au mode solo.
+- **Choix documenté :** E est retenu parce qu’il est proche de Q / D et utilisable d’une main. Espace reste réservé au mode solo. Les lettres Q / D / E sont détectées avec `event.key`, donc selon le caractère tapé et non la position QWERTY : le mapping fonctionne sur **AZERTY comme sur QWERTY**.
 - Les deux jauges sont visibles ; celle du haut se remplit de droite à gauche.
 - Le sélecteur de difficulté est masqué : aucune IA ne contrôle une raquette dans ce mode.
 
