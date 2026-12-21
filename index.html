@@ -118,6 +118,8 @@
 
     .ecran {
       position: absolute;
+      z-index: 3;
+      overflow-y: auto;
       inset: 0;
       display: grid;
       place-items: center;
@@ -127,6 +129,8 @@
 
     .panneau {
       width: min(100%, 340px);
+      max-height: 100%;
+      overflow-y: auto;
       padding: 24px;
       border: 1px solid var(--bordure);
       border-radius: 6px;
@@ -165,25 +169,29 @@
       text-transform: uppercase;
     }
 
-    .difficultes {
+    .difficultes,
+    .modes {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
 
-    .difficultes label {
+    .difficultes label,
+    .modes label {
       position: relative;
       cursor: pointer;
     }
 
-    .difficultes input {
+    .difficultes input,
+    .modes input {
       position: absolute;
       width: 1px;
       height: 1px;
       opacity: 0;
     }
 
-    .difficultes span {
+    .difficultes span,
+    .modes span {
       display: block;
       padding: 9px 4px;
       border: 1px solid var(--bordure);
@@ -193,13 +201,15 @@
       text-transform: uppercase;
     }
 
-    .difficultes input:checked + span {
+    .difficultes input:checked + span,
+    .modes input:checked + span {
       border-color: var(--cyan);
       background: rgb(85 230 255 / 8%);
       color: var(--cyan);
     }
 
-    .difficultes input:focus-visible + span {
+    .difficultes input:focus-visible + span,
+    .modes input:focus-visible + span {
       outline: 2px solid var(--texte);
       outline-offset: 2px;
     }
@@ -225,6 +235,96 @@
     button:focus-visible {
       outline: 2px solid var(--texte);
       outline-offset: 3px;
+    }
+
+
+    .modes {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .modes span {
+      line-height: 1.35;
+    }
+
+    .consigne,
+    .controles-deux,
+    .note-clavier {
+      color: var(--discret);
+      font-size: 0.75rem;
+      line-height: 1.45;
+      text-align: left;
+    }
+
+    .controles-deux p {
+      margin: 8px 0;
+    }
+
+    .controles-deux strong {
+      color: var(--texte);
+    }
+
+    .option-tactile {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      color: var(--cyan);
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .zones-tactiles {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: grid;
+      grid-template-rows: repeat(2, 1fr);
+    }
+
+    .zone-tactile {
+      position: relative;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .zone-haut {
+      border-bottom: 1px dashed rgb(255 92 207 / 35%);
+    }
+
+    .zone-bas {
+      border-top: 1px dashed rgb(85 230 255 / 35%);
+    }
+
+    .zone-label {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      color: var(--discret);
+      font-size: 0.58rem;
+      pointer-events: none;
+    }
+
+    .zone-charge {
+      position: absolute;
+      left: 30%;
+      right: 30%;
+      top: 35%;
+      bottom: 35%;
+      display: grid;
+      place-items: center;
+      border: 1px dashed currentColor;
+      border-radius: 50%;
+      color: var(--discret);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      pointer-events: none;
+    }
+
+    #bouton-menu {
+      margin-top: 10px;
+      border-color: var(--magenta);
+      color: var(--magenta);
     }
 
     .aide {
@@ -275,7 +375,8 @@
         padding: 14px;
       }
 
-      .difficultes span {
+      .difficultes span,
+      .modes span {
         font-size: 0.62rem;
       }
     }
@@ -287,12 +388,12 @@
 
     <section class="hud" aria-label="Score de la partie">
       <div class="score">
-        <span>VOUS</span>
+        <span id="label-joueur">VOUS</span>
         <strong id="score-joueur">0</strong>
       </div>
       <div class="cible">PREMIER À 11</div>
       <div class="score">
-        <span>IA</span>
+        <span id="label-adverse">IA</span>
         <strong id="score-adverse">0</strong>
       </div>
     </section>
@@ -302,11 +403,35 @@
         Votre navigateur doit prendre en charge Canvas pour afficher le jeu.
       </canvas>
 
+      <div id="zones-tactiles" class="zones-tactiles" hidden aria-label="Zones tactiles des deux joueurs">
+        <div id="zone-adverse" class="zone-tactile zone-haut" data-camp="adverse">
+          <span class="zone-label">JOUEUR 2 — GLISSER POUR VISER</span>
+          <div class="zone-charge">CHARGE</div>
+        </div>
+        <div id="zone-joueur" class="zone-tactile zone-bas" data-camp="joueur">
+          <span class="zone-label">JOUEUR 1 — GLISSER POUR VISER</span>
+          <div class="zone-charge">CHARGE</div>
+        </div>
+      </div>
+
       <section id="ecran-accueil" class="ecran" aria-labelledby="titre-accueil">
         <div class="panneau">
           <h2 id="titre-accueil">Prêt à jouer ?</h2>
-          <p>Premier à 11 points remporte la manche.<br>Maintenez Espace ou le clic gauche pour charger.<br>Déchargez avant la surcharge !</p>
-          <fieldset>
+          <p>Premier à 11 points remporte la manche.<br>Déchargez avant la surcharge !</p>
+          <fieldset id="fieldset-mode">
+            <legend>Mode</legend>
+            <div class="modes">
+              <label>
+                <input id="mode-solo" type="radio" name="mode" value="solo" checked>
+                <span>1 joueur (contre IA)</span>
+              </label>
+              <label>
+                <input id="mode-deux" type="radio" name="mode" value="deux">
+                <span>2 joueurs (local)</span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset id="fieldset-difficulte">
             <legend>Difficulté</legend>
             <div class="difficultes">
               <label>
@@ -323,6 +448,17 @@
               </label>
             </div>
           </fieldset>
+          <p id="consigne-solo" class="consigne">Solo : Espace ou clic gauche pour charger.</p>
+          <div id="controles-deux" class="controles-deux" hidden>
+            <p><strong>Joueur 1 — bas</strong><br>Flèches ← → : déplacer<br>Entrée : charger</p>
+            <p><strong>Joueur 2 — haut</strong><br>Q / D : déplacer<br>E : charger</p>
+            <p class="note-clavier">Q / D / E sont lus par lettre : compatible AZERTY et QWERTY. Espace reste réservé au solo.</p>
+            <label id="option-tactile" class="option-tactile" hidden>
+              <input id="tactile-split" type="checkbox">
+              <span>Activer le split-screen tactile</span>
+            </label>
+            <p id="aide-tactile" class="note-clavier" hidden>Glisser dans sa moitié pour viser ; maintenir le centre « CHARGE ».</p>
+          </div>
           <button id="bouton-jouer" type="button">Jouer</button>
         </div>
       </section>
@@ -332,11 +468,12 @@
           <h2 id="titre-fin">Manche terminée</h2>
           <p id="score-final" aria-live="polite"></p>
           <button id="bouton-rejouer" type="button">Rejouer</button>
+          <button id="bouton-menu" type="button" hidden>Retour au menu</button>
         </div>
       </section>
     </div>
 
-    <p class="aide">SOURIS / FLÈCHES : DÉPLACER — ESPACE OU CLIC : CHARGER — ÉVITEZ LA SURCHARGE</p>
+    <p id="aide" class="aide">SOURIS / FLÈCHES : DÉPLACER — ESPACE OU CLIC : CHARGER — ÉVITEZ LA SURCHARGE</p>
   </main>
 
   <script id="logique-pong">
@@ -449,13 +586,17 @@
         reinitialiserCharge(etat.adverse);
       }
 
-      function creerEtat(difficulte = "moyen", directionService = 1) {
+      function creerEtat(difficulte = "moyen", directionService = 1, modeJeu = "solo") {
         if (!CONFIG.IA[difficulte]) {
           throw new Error(`Difficulté inconnue : ${difficulte}`);
+        }
+        if (modeJeu !== "solo" && modeJeu !== "deux") {
+          throw new Error(`Mode de jeu inconnu : ${modeJeu}`);
         }
 
         const etat = {
           difficulte,
+          mode: modeJeu,
           joueur: creerRaquette(CONFIG.HAUTEUR - CONFIG.RAQUETTE_MARGE - CONFIG.RAQUETTE_HAUTEUR, "joueur"),
           adverse: creerRaquette(CONFIG.RAQUETTE_MARGE, "adverse"),
           balle: {
@@ -622,6 +763,10 @@
         const raquette = etat.adverse;
         const regulation = CONFIG.IA[etat.difficulte];
 
+        if (etat.mode === "deux") {
+          return false;
+        }
+
         if (estEnRecuperation(raquette) || etat.gagnant || etat.serviceDans > 0 || etat.balle.vy >= 0) {
           if (!raquette.chargement && raquette.charge <= 0) {
             raquette.timingInitialise = false;
@@ -658,10 +803,9 @@
         return prediction.temps > 0 && prediction.temps <= fenetre;
       }
 
-      function deplacerJoueur(etat, delta, commande = {}) {
-        const raquette = etat.joueur;
+      function deplacerRaquetteHumain(raquette, delta, commande, vitesseClavier, vitesseCible) {
         const direction = Number(Boolean(commande.droite)) - Number(Boolean(commande.gauche));
-        const vitesseBase = direction !== 0 ? CONFIG.JOUEUR_VITESSE : CONFIG.JOUEUR_VITESSE_SOURIS;
+        const vitesseBase = direction !== 0 ? vitesseClavier : vitesseCible;
         const deplacementMaximal = vitesseBase * multiplicateurMouvement(raquette) * delta;
 
         if (direction !== 0) {
@@ -674,8 +818,34 @@
         raquette.x = limiter(raquette.x, 0, CONFIG.LARGEUR - raquette.largeur);
       }
 
-      function deplacerAdverse(etat, delta) {
+      function deplacerJoueur(etat, delta, commande = {}) {
+        deplacerRaquetteHumain(
+          etat.joueur,
+          delta,
+          commande,
+          CONFIG.JOUEUR_VITESSE,
+          CONFIG.JOUEUR_VITESSE_SOURIS
+        );
+      }
+
+      function deplacerAdverse(etat, delta, commande = {}) {
         const raquette = etat.adverse;
+
+        if (etat.mode === "deux") {
+          deplacerRaquetteHumain(
+            raquette,
+            delta,
+            {
+              gauche: commande.gaucheAdverse,
+              droite: commande.droiteAdverse,
+              cibleSouris: commande.cibleSourisAdverse
+            },
+            CONFIG.JOUEUR_VITESSE,
+            CONFIG.JOUEUR_VITESSE_SOURIS
+          );
+          return;
+        }
+
         const regulation = CONFIG.IA[etat.difficulte];
         const centre = raquette.x + raquette.largeur / 2;
         const vitesse = regulation.vitesse * multiplicateurMouvement(raquette) * facteurAgressiviteIA(etat);
@@ -826,13 +996,16 @@
           return [];
         }
 
+        const souhaitAdverse = etat.mode === "deux"
+          ? Boolean(commande.chargeAdverse)
+          : deciderChargeIA(etat, aleaIA);
         const evenements = [
           ...actualiserCharge(etat.joueur, delta, Boolean(commande.charge)),
-          ...actualiserCharge(etat.adverse, delta, deciderChargeIA(etat, aleaIA))
+          ...actualiserCharge(etat.adverse, delta, souhaitAdverse)
         ];
 
         deplacerJoueur(etat, delta, commande);
-        deplacerAdverse(etat, delta);
+        deplacerAdverse(etat, delta, commande);
 
         if (etat.serviceDans > 0) {
           etat.serviceDans = Math.max(0, etat.serviceDans - delta);
@@ -859,6 +1032,7 @@
         predireImpactAdverse,
         facteurAgressiviteIA,
         deciderChargeIA,
+        deplacerRaquetteHumain,
         deplacerJoueur,
         deplacerAdverse,
         deplacerBalle,
@@ -889,6 +1063,21 @@
       const scoreFinal = document.getElementById("score-final");
       const boutonJouer = document.getElementById("bouton-jouer");
       const boutonRejouer = document.getElementById("bouton-rejouer");
+      const boutonMenu = document.getElementById("bouton-menu");
+      const labelJoueur = document.getElementById("label-joueur");
+      const labelAdverse = document.getElementById("label-adverse");
+      const fieldsetDifficulte = document.getElementById("fieldset-difficulte");
+      const consigneSolo = document.getElementById("consigne-solo");
+      const controlesDeux = document.getElementById("controles-deux");
+      const modeSolo = document.getElementById("mode-solo");
+      const modeDeux = document.getElementById("mode-deux");
+      const optionTactile = document.getElementById("option-tactile");
+      const tactileSplit = document.getElementById("tactile-split");
+      const aideTactile = document.getElementById("aide-tactile");
+      const zonesTactiles = document.getElementById("zones-tactiles");
+      const zoneJoueur = document.getElementById("zone-joueur");
+      const zoneAdverse = document.getElementById("zone-adverse");
+      const aide = document.getElementById("aide");
 
       let etat = creerEtat("moyen");
       let mode = "accueil";
@@ -898,10 +1087,24 @@
       let contexteAudio = null;
       let clicCharge = false;
       let flashChoc = 0;
-      const touches = { gauche: false, droite: false, charge: false };
+      let tactileActif = false;
+      const touches = {
+        gauche: false,
+        droite: false,
+        charge: false,
+        gaucheAdverse: false,
+        droiteAdverse: false,
+        chargeAdverse: false
+      };
       const sonsCharge = new Map();
       const ondesChoc = [];
       const particules = [];
+      const ciblesTactiles = { joueur: null, adverse: null };
+      const chargesTactiles = { joueur: false, adverse: false };
+      const pointeursTactiles = { joueur: new Map(), adverse: new Map() };
+      const tactileDisponible = Boolean(
+        (window.navigator && window.navigator.maxTouchPoints > 0) || "ontouchstart" in window
+      );
 
       function couleurCamp(camp) {
         return camp === "joueur" ? "#55e6ff" : "#ff5ccf";
@@ -1158,27 +1361,67 @@
         scoreAdverse.textContent = String(etat.score.adverse);
       }
 
+      function modeSelectionne() {
+        return modeDeux.checked ? "deux" : "solo";
+      }
+
+      function mettreAJourLabels(modeJeu = etat.mode) {
+        const deux = modeJeu === "deux";
+        labelJoueur.textContent = deux ? "J1" : "VOUS";
+        labelAdverse.textContent = deux ? "J2" : "IA";
+      }
+
+      function mettreAJourZonesTactiles() {
+        zonesTactiles.hidden = !(mode === "jeu" && tactileActif && etat.mode === "deux");
+      }
+
+      function mettreAJourMenu() {
+        const deux = modeSelectionne() === "deux";
+        fieldsetDifficulte.hidden = deux;
+        consigneSolo.hidden = deux;
+        controlesDeux.hidden = !deux;
+        optionTactile.hidden = !deux || !tactileDisponible;
+        tactileSplit.disabled = !tactileDisponible;
+        aideTactile.hidden = !deux || !tactileDisponible || !tactileSplit.checked;
+        aide.textContent = deux
+          ? (tactileActif
+            ? "J1 : MOITIÉ BASSE — J2 : MOITIÉ HAUTE — CENTRE = CHARGE"
+            : "J1 : ← → + ENTRÉE — J2 : Q / D + E — ÉVITEZ LA SURCHARGE")
+          : "SOURIS / FLÈCHES : DÉPLACER — ESPACE OU CLIC : CHARGER — ÉVITEZ LA SURCHARGE";
+        mettreAJourLabels(modeSelectionne());
+        mettreAJourZonesTactiles();
+      }
+
       function reinitialiserControles() {
-        touches.gauche = false;
-        touches.droite = false;
-        touches.charge = false;
+        for (const touche of Object.keys(touches)) {
+          touches[touche] = false;
+        }
         clicCharge = false;
         cibleSouris = null;
+        for (const camp of ["joueur", "adverse"]) {
+          pointeursTactiles[camp].clear();
+          chargesTactiles[camp] = false;
+          ciblesTactiles[camp] = null;
+        }
         arreterTousSonsCharge();
       }
 
-      function demarrerPartie(difficulte) {
+      function demarrerPartie(difficulte, modeJeu = "solo", tactile = false) {
         assurerAudio();
-        etat = creerEtat(difficulte, Math.random() < 0.5 ? -1 : 1);
+        tactileActif = modeJeu === "deux" && tactile && tactileDisponible;
+        etat = creerEtat(difficulte, Math.random() < 0.5 ? -1 : 1, modeJeu);
         mode = "jeu";
         accumulateur = 0;
         flashChoc = 0;
         ondesChoc.length = 0;
         particules.length = 0;
         reinitialiserControles();
+        mettreAJourLabels();
         mettreAJourScore();
+        mettreAJourMenu();
         ecranAccueil.hidden = true;
         ecranFin.hidden = true;
+        boutonMenu.hidden = true;
         canevas.focus({ preventScroll: true });
       }
 
@@ -1186,11 +1429,49 @@
         mode = "fin";
         arreterTousSonsCharge();
         const victoire = etat.gagnant === "joueur";
-        titreFin.textContent = victoire ? "Victoire !" : "Défaite";
+        const deux = etat.mode === "deux";
+        titreFin.textContent = deux
+          ? (victoire ? "Joueur 1 gagne" : "Joueur 2 gagne")
+          : (victoire ? "Victoire !" : "Défaite");
         scoreFinal.textContent = `Score final : ${etat.score.joueur} — ${etat.score.adverse}`;
         ecranFin.hidden = false;
-        jouerSon(victoire ? 880 : 150, 0.2, 0.045);
+        boutonMenu.hidden = !deux;
+        mettreAJourZonesTactiles();
+        jouerSon(deux || victoire ? 880 : 150, 0.2, 0.045);
         boutonRejouer.focus({ preventScroll: true });
+      }
+
+      function retourMenu() {
+        mode = "accueil";
+        tactileActif = false;
+        reinitialiserControles();
+        etat = creerEtat("moyen");
+        ondesChoc.length = 0;
+        particules.length = 0;
+        flashChoc = 0;
+        ecranFin.hidden = true;
+        ecranAccueil.hidden = false;
+        boutonMenu.hidden = true;
+        mettreAJourScore();
+        mettreAJourMenu();
+      }
+
+      function dessinerJauge(raquette, couleur, ratio, alpha = 0.85) {
+        if (raquette.camp !== "joueur" && etat.mode !== "deux") {
+          return;
+        }
+
+        const yJauge = raquette.y - 10;
+        const largeur = raquette.largeur * ratio;
+        const xRemplissage = raquette.camp === "adverse" && etat.mode === "deux"
+          ? raquette.x + raquette.largeur - largeur
+          : raquette.x;
+        contexte.globalAlpha = alpha;
+        contexte.shadowBlur = 0;
+        contexte.fillStyle = "#21334a";
+        contexte.fillRect(raquette.x, yJauge, raquette.largeur, 3);
+        contexte.fillStyle = couleur;
+        contexte.fillRect(xRemplissage, yJauge, largeur, 3);
       }
 
       function dessinerRaquette(raquette, couleurBase) {
@@ -1222,15 +1503,7 @@
             raquette.hauteur + marge * 2
           );
 
-          if (raquette.camp === "joueur") {
-            const yJauge = raquette.y - 10;
-            contexte.globalAlpha = 0.85;
-            contexte.shadowBlur = 0;
-            contexte.fillStyle = "#21334a";
-            contexte.fillRect(raquette.x, yJauge, raquette.largeur, 3);
-            contexte.fillStyle = couleurBase;
-            contexte.fillRect(raquette.x, yJauge, raquette.largeur * charge, 3);
-          }
+          dessinerJauge(raquette, couleurBase, charge);
         }
 
         if (recovery) {
@@ -1244,15 +1517,12 @@
             raquette.hauteur + 10
           );
 
-          if (raquette.camp === "joueur") {
-            contexte.fillStyle = "#ff4055";
-            contexte.fillRect(
-              raquette.x,
-              raquette.y - 10,
-              raquette.largeur * raquette.recuperation / CONFIG.CHARGE.DUREE_RECUPERATION,
-              3
-            );
-          }
+          dessinerJauge(
+            raquette,
+            "#ff4055",
+            raquette.recuperation / CONFIG.CHARGE.DUREE_RECUPERATION,
+            clignotement ? 0.95 : 0.55
+          );
         }
 
         contexte.globalAlpha = 1;
@@ -1335,8 +1605,12 @@
               {
                 gauche: touches.gauche,
                 droite: touches.droite,
-                charge: touches.charge || clicCharge,
-                cibleSouris
+                charge: touches.charge || clicCharge || chargesTactiles.joueur,
+                cibleSouris: ciblesTactiles.joueur ?? cibleSouris,
+                gaucheAdverse: touches.gaucheAdverse,
+                droiteAdverse: touches.droiteAdverse,
+                chargeAdverse: touches.chargeAdverse || chargesTactiles.adverse,
+                cibleSourisAdverse: ciblesTactiles.adverse
               },
               angleService,
               aleaCharge,
@@ -1377,7 +1651,7 @@
       }
 
       canevas.addEventListener("pointermove", (evenement) => {
-        if (mode !== "jeu") {
+        if (mode !== "jeu" || etat.mode === "deux") {
           return;
         }
 
@@ -1387,6 +1661,9 @@
       });
 
       canevas.addEventListener("pointerdown", (evenement) => {
+        if (etat.mode === "deux") {
+          return;
+        }
         assurerAudio();
         canevas.focus({ preventScroll: true });
 
@@ -1408,53 +1685,166 @@
         clicCharge = false;
       });
 
+      function positionTactile(zone, evenement) {
+        const limites = zone.getBoundingClientRect();
+        const largeur = limites.width || 1;
+        const hauteur = limites.height || 1;
+        const x = (evenement.clientX - limites.left) / largeur;
+        const y = (evenement.clientY - limites.top) / hauteur;
+        return {
+          x: x * CONFIG.LARGEUR,
+          centre: x >= 0.3 && x <= 0.7 && y >= 0.35 && y <= 0.65
+        };
+      }
+
+      function mettreAJourChargeTactile(camp) {
+        chargesTactiles[camp] = Array.from(pointeursTactiles[camp].values())
+          .some((pointeur) => pointeur.centre);
+      }
+
+      for (const [camp, zone] of [["joueur", zoneJoueur], ["adverse", zoneAdverse]]) {
+        zone.addEventListener("pointerdown", (evenement) => {
+          if (mode !== "jeu" || !tactileActif || etat.mode !== "deux") {
+            return;
+          }
+
+          evenement.preventDefault();
+          assurerAudio();
+          canevas.focus({ preventScroll: true });
+          const position = positionTactile(zone, evenement);
+          pointeursTactiles[camp].set(evenement.pointerId, { centre: position.centre });
+          ciblesTactiles[camp] = position.x;
+          mettreAJourChargeTactile(camp);
+          if (zone.setPointerCapture) {
+            zone.setPointerCapture(evenement.pointerId);
+          }
+        });
+
+        zone.addEventListener("pointermove", (evenement) => {
+          const pointeur = pointeursTactiles[camp].get(evenement.pointerId);
+          if (!pointeur) {
+            return;
+          }
+
+          evenement.preventDefault();
+          const position = positionTactile(zone, evenement);
+          pointeur.centre = position.centre;
+          ciblesTactiles[camp] = position.x;
+          mettreAJourChargeTactile(camp);
+        });
+
+        const finirPointeur = (evenement) => {
+          if (!pointeursTactiles[camp].has(evenement.pointerId)) {
+            return;
+          }
+
+          pointeursTactiles[camp].delete(evenement.pointerId);
+          if (pointeursTactiles[camp].size === 0) {
+            ciblesTactiles[camp] = null;
+          }
+          mettreAJourChargeTactile(camp);
+        };
+
+        zone.addEventListener("pointerup", finirPointeur);
+        zone.addEventListener("pointercancel", finirPointeur);
+      }
+
       document.addEventListener("keydown", (evenement) => {
         if (mode !== "jeu") {
           return;
         }
 
-        const fleche = evenement.key === "ArrowLeft" || evenement.key === "ArrowRight";
-        const espace = evenement.code === "Space" || evenement.key === " ";
-        if (!fleche && !espace) {
+        const deux = etat.mode === "deux";
+        const code = evenement.code;
+        const key = evenement.key;
+        const touche = typeof key === "string" ? key.toLowerCase() : "";
+
+        if (deux && (code === "Space" || key === " ")) {
+          evenement.preventDefault();
+          return;
+        }
+
+        let action = null;
+        if (key === "ArrowLeft") {
+          action = "gauche";
+        } else if (key === "ArrowRight") {
+          action = "droite";
+        } else if (deux && key === "Enter") {
+          action = "charge";
+        } else if (deux && touche === "q") {
+          action = "gaucheAdverse";
+        } else if (deux && touche === "d") {
+          action = "droiteAdverse";
+        } else if (deux && touche === "e") {
+          action = "chargeAdverse";
+        } else if (!deux && (code === "Space" || key === " ")) {
+          action = "charge";
+        }
+
+        if (!action) {
           return;
         }
 
         evenement.preventDefault();
-
-        if (espace) {
-          touches.charge = true;
-          return;
+        if (action === "gauche" || action === "droite") {
+          cibleSouris = null;
+          ciblesTactiles.joueur = null;
+        } else if (action === "gaucheAdverse" || action === "droiteAdverse") {
+          ciblesTactiles.adverse = null;
         }
-
-        cibleSouris = null;
-        if (evenement.key === "ArrowLeft") {
-          touches.gauche = true;
-        } else {
-          touches.droite = true;
-        }
+        touches[action] = true;
       });
 
       document.addEventListener("keyup", (evenement) => {
-        if (evenement.code === "Space" || evenement.key === " ") {
-          touches.charge = false;
-        } else if (evenement.key === "ArrowLeft") {
-          touches.gauche = false;
-        } else if (evenement.key === "ArrowRight") {
-          touches.droite = false;
+        const deux = etat.mode === "deux";
+        const code = evenement.code;
+        const key = evenement.key;
+        const touche = typeof key === "string" ? key.toLowerCase() : "";
+        let action = null;
+
+        if (key === "ArrowLeft") {
+          action = "gauche";
+        } else if (key === "ArrowRight") {
+          action = "droite";
+        } else if (deux && key === "Enter") {
+          action = "charge";
+        } else if (deux && touche === "q") {
+          action = "gaucheAdverse";
+        } else if (deux && touche === "d") {
+          action = "droiteAdverse";
+        } else if (deux && touche === "e") {
+          action = "chargeAdverse";
+        } else if (!deux && (code === "Space" || key === " ")) {
+          action = "charge";
+        }
+
+        if (action) {
+          touches[action] = false;
         }
       });
 
       window.addEventListener("blur", reinitialiserControles);
+      modeSolo.addEventListener("change", mettreAJourMenu);
+      modeDeux.addEventListener("change", mettreAJourMenu);
+      tactileSplit.addEventListener("change", mettreAJourMenu);
 
       boutonJouer.addEventListener("click", () => {
         const choix = document.querySelector('input[name="difficulte"]:checked');
-        demarrerPartie(choix ? choix.value : "moyen");
+        const modeJeu = modeSelectionne();
+        demarrerPartie(
+          choix ? choix.value : "moyen",
+          modeJeu,
+          modeJeu === "deux" && tactileSplit.checked
+        );
       });
 
       boutonRejouer.addEventListener("click", () => {
-        demarrerPartie(etat.difficulte);
+        demarrerPartie(etat.difficulte, etat.mode, tactileActif);
       });
 
+      boutonMenu.addEventListener("click", retourMenu);
+
+      mettreAJourMenu();
       mettreAJourScore();
       dessiner();
       requestAnimationFrame(boucle);
