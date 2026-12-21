@@ -356,15 +356,15 @@
         JOUEUR_VITESSE_SOURIS: 860,
         BALLE_RAYON: 7,
         BALLE_VITESSE_INITIALE: 280,
-        BALLE_VITESSE_MAX: 1200,
-        BALLE_ACCELERATION: 1.5,
+        BALLE_VITESSE_MAX: 680,
+        BALLE_ACCELERATION: 1.055,
         BALLE_ANGLE_MAX: Math.PI / 3,
         BALLE_ANGLE_SERVICE: 0.38,
         CHARGE: Object.freeze({
           DUREE: 1.5,
           MALUS_LATERAL: 0.30,
           RETOMBEE_PAR_SECONDE: 1.25,
-          BONUS_VITESSE: 2.5,
+          BONUS_VITESSE_MAX: 0.30,
           AFFAIBLISSEMENT: 0.8,
           GRACE_MAX: 0.2,
           DUREE_RECUPERATION: 2,
@@ -688,6 +688,7 @@
         const balle = etat.balle;
         const recuperation = estEnRecuperation(raquette);
         const chargeActive = estChargeActive(raquette);
+        const niveauCharge = raquette.charge;
         const vitesseActuelle = Math.hypot(balle.vx, balle.vy) || CONFIG.BALLE_VITESSE_INITIALE;
         const vitesseStandard = Math.min(vitesseActuelle * CONFIG.BALLE_ACCELERATION, CONFIG.BALLE_VITESSE_MAX);
         let vitesse = vitesseStandard;
@@ -697,7 +698,10 @@
           vitesse = Math.min(vitesseStandard * CONFIG.CHARGE.AFFAIBLISSEMENT, CONFIG.BALLE_VITESSE_MAX);
           type = "affaibli";
         } else if (chargeActive) {
-          vitesse = Math.min(vitesseStandard * CONFIG.CHARGE.BONUS_VITESSE, CONFIG.BALLE_VITESSE_MAX);
+          vitesse = Math.min(
+            vitesseStandard * (1 + CONFIG.CHARGE.BONUS_VITESSE_MAX * niveauCharge),
+            CONFIG.BALLE_VITESSE_MAX
+          );
           type = "decharge";
         }
 
